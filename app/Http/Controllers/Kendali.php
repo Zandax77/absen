@@ -372,13 +372,25 @@ class Kendali extends Controller
         return view('editAbsen',['data'=>$data]);
     }
 
-    public function ubahAbsen(Request $request,$id){
-        $id = $request->$id;
-        $ket = $request->ket;
-        Absen::where('id',$id)->update([
-            'ket'=>$ket
+    public function ubahAbsen(Request $request, $id){
+        $kelas = $request->session()->get('kelas');
+        $opr = $request->session()->get('opr');
+
+        if (!$opr || !$kelas) {
+            return redirect('wali');
+        }
+
+        $request->validate([
+            'ket' => 'required|in:A,I,S',
         ]);
-        return redirect('absenKelas/infoWali');
+
+        Absen::where('id', $id)
+            ->where('kelas', $kelas)
+            ->update([
+                'ket' => $request->ket,
+            ]);
+
+        return redirect('infoWali')->with('success', 'Keterangan absensi siswa berhasil diubah.');
     }
 
     //rekap absen

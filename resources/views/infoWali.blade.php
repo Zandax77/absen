@@ -58,6 +58,13 @@
         </div>
     </div>
 
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm mb-3" role="alert">
+            <i class="bi bi-check-circle-fill me-1"></i> {{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
     <!-- Konten Utama -->
     <div class="card card-custom">
         <div class="card-header bg-white border-0 pt-3 pt-sm-4 px-3 px-sm-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -97,12 +104,24 @@
                                 @endif
                             </td>
                             <td class="text-center">
-                                <a href="hapusAbsen/{{$hasil['id']}}" 
-                                   class="btn btn-light btn-sm text-danger border" 
-                                   onclick="return confirm('Batalkan ketidakhadiran siswa ini?')"
-                                   title="Hapus Data">
-                                    <i class="bi bi-trash"></i> Hapus
-                                </a>
+                                <div class="d-inline-flex gap-1 flex-wrap justify-content-center">
+                                    <button type="button"
+                                            class="btn btn-light btn-sm text-primary border btn-edit-absen"
+                                            data-id="{{ $hasil['id'] }}"
+                                            data-nama="{{ $hasil['nama'] }}"
+                                            data-ket="{{ $hasil['ket'] }}"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEditAbsen"
+                                            title="Ubah Keterangan">
+                                        <i class="bi bi-pencil-square"></i> Ubah
+                                    </button>
+                                    <a href="hapusAbsen/{{$hasil['id']}}" 
+                                       class="btn btn-light btn-sm text-danger border" 
+                                       onclick="return confirm('Batalkan ketidakhadiran siswa ini?')"
+                                       title="Hapus Data">
+                                        <i class="bi bi-trash"></i> Hapus
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                         @empty
@@ -334,9 +353,65 @@
     </div>
 </div>
 
+<!-- Modal Edit Keterangan Absen -->
+<div class="modal fade" id="modalEditAbsen" tabindex="-1" aria-labelledby="modalEditAbsenLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold" id="modalEditAbsenLabel">Ubah Keterangan Absensi</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="formEditAbsen" method="POST">
+                @csrf
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Nama Siswa</label>
+                        <input type="text" id="editAbsenNama" class="form-control" readonly>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Keterangan Baru</label>
+                        <div class="d-flex gap-2">
+                            <input type="radio" class="btn-check" name="ket" id="edit_ket_a" value="A">
+                            <label class="btn btn-outline-danger flex-fill" for="edit_ket_a">Alpha</label>
+
+                            <input type="radio" class="btn-check" name="ket" id="edit_ket_i" value="I">
+                            <label class="btn btn-outline-info flex-fill" for="edit_ket_i">Izin</label>
+
+                            <input type="radio" class="btn-check" name="ket" id="edit_ket_s" value="S">
+                            <label class="btn btn-outline-warning flex-fill" for="edit_ket_s">Sakit</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button class="btn btn-primary px-4" type="submit">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        const editForm = document.getElementById('formEditAbsen');
+        const editNama = document.getElementById('editAbsenNama');
+        const updateBaseUrl = "{{ url('updateAbsen') }}";
+
+        document.querySelectorAll('.btn-edit-absen').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const id = btn.dataset.id;
+                const nama = btn.dataset.nama || '';
+                const ket = btn.dataset.ket || 'A';
+
+                if (editForm) editForm.action = updateBaseUrl + '/' + encodeURIComponent(id);
+                if (editNama) editNama.value = nama;
+
+                const radio = document.querySelector('#formEditAbsen input[name="ket"][value="' + ket + '"]');
+                if (radio) radio.checked = true;
+            });
+        });
         const proporsiEl = document.getElementById('chartProporsiKelas');
         if (proporsiEl) {
             new Chart(proporsiEl, {
