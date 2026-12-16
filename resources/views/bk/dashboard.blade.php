@@ -66,6 +66,13 @@
         </div>
     @endif
 
+    @include('partials.absence-notifications', [
+        'notifications' => $notifications,
+        'awal' => $awal,
+        'akhir' => $akhir,
+        'showKelas' => true,
+    ])
+
     <!-- Card 1: Pencatatan & Perubahan Absensi Berdasarkan Tanggal -->
     <div class="card card-custom mb-4">
         <div class="card-header py-3 px-3 px-sm-4 d-flex justify-content-between align-items-center flex-wrap gap-2">

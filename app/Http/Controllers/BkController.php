@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Absen;
 use App\Models\Bk;
 use App\Models\Siswa;
+use App\Services\AbsenceNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -183,6 +184,8 @@ class BkController extends Controller
                 ->orderBy('tanggal', 'asc')
                 ->get();
 
+        $notifications = app(AbsenceNotificationService::class)->getNotifications($filterClasses, $awal, $akhir);
+
         return view('bk.dashboard', compact(
             'bk',
             'allowedClasses',
@@ -195,7 +198,8 @@ class BkController extends Controller
             'siswaList',
             'monitoringSiswa',
             'rekapPerKelas',
-            'trenHarian'
+            'trenHarian',
+            'notifications'
         ));
     }
 

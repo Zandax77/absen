@@ -8,6 +8,7 @@ use App\Models\Petugas;
 use App\Models\Absen;
 use App\Models\Wali;
 use App\Models\Bk;
+use App\Services\AbsenceNotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -367,6 +368,8 @@ class Kendali extends Controller
             ->orderBy('tanggal', 'asc')
             ->get();
         
+        $notifications = app(AbsenceNotificationService::class)->getNotifications([$kelas], $awal, $akhir);
+
         return view('infoWali', [
             'absen' => $data,
             'data' => $siswa,
@@ -374,6 +377,7 @@ class Kendali extends Controller
             'trenHarian' => $trenHarian,
             'awal' => $awal,
             'akhir' => $akhir,
+            'notifications' => $notifications,
         ]);
     }
 

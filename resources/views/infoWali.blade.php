@@ -75,6 +75,13 @@
         </div>
     @endif
 
+    @include('partials.absence-notifications', [
+        'notifications' => $notifications,
+        'awal' => $awal,
+        'akhir' => $akhir,
+        'showKelas' => false,
+    ])
+
     <!-- Konten Utama -->
     <div class="card card-custom">
         <div class="card-header bg-white border-0 pt-3 pt-sm-4 px-3 px-sm-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
