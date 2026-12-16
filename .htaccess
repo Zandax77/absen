@@ -5,6 +5,10 @@
 
     RewriteEngine On
 
+    # Block direct access to sensitive files and directories on shared hosting
+    RewriteRule ^(\.env|\.git|composer\.(json|lock|phar)|artisan|phpunit\.xml|package(-lock)?\.json|vite\.config\.js) - [F,L,NC]
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests|vendor)/ - [F,L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
@@ -19,3 +23,7 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
