@@ -97,6 +97,10 @@ class BkController extends Controller
             return $d && $d->format('Y-m-d') === $value;
         };
 
+        $tglInput = $request->query('tgl', date('Y-m-d'));
+        $tanggal = $validDate($tglInput) ? $tglInput : date('Y-m-d');
+        $tanggalFormatted = date('d/m/Y', strtotime($tanggal));
+
         $awalInput = $request->query('awal', $defaultAwal);
         $akhirInput = $request->query('akhir', $defaultAkhir);
         $awal = $validDate($awalInput) ? $awalInput : $defaultAwal;
@@ -105,12 +109,10 @@ class BkController extends Controller
             [$awal, $akhir] = [$akhir, $awal];
         }
 
-        $tglHariIni = date('d/m/Y');
-
         $absenHariIni = empty($filterClasses)
             ? collect()
             : Absen::whereIn('absens.kelas', $filterClasses)
-                ->where('absens.tgl', $tglHariIni)
+                ->where('absens.tgl', $tanggalFormatted)
                 ->join('siswas', 'siswas.nis', '=', 'absens.nis')
                 ->select('absens.id', 'siswas.nama', 'siswas.nis', 'absens.kelas', 'absens.ket', 'absens.opr')
                 ->orderBy('absens.kelas', 'asc')
@@ -184,6 +186,8 @@ class BkController extends Controller
             'bk',
             'allowedClasses',
             'selectedKelas',
+            'tanggal',
+            'tanggalFormatted',
             'awal',
             'akhir',
             'absenHariIni',
@@ -207,29 +211,35 @@ class BkController extends Controller
         $request->validate([
             'nis' => 'required|string',
             'ket' => 'required|in:A,I,S',
+            'tgl' => 'nullable|date_format:Y-m-d',
         ]);
+
+        $tglYmd = $request->input('tgl') ?: date('Y-m-d');
+        $tglFormatted = date('d/m/Y', strtotime($tglYmd));
 
         $allowedClasses = $this->getAllowedClasses($bk);
         $siswa = Siswa::where('nis', $request->nis)->whereIn('kelas', $allowedClasses)->first();
         if (!$siswa) {
-            return redirect('infoBk')->with('error', 'Siswa tidak ditemukan di kelas binaan Anda.');
+            return redirect('infoBk?tgl=' . urlencode($tglYmd))->with('error', 'Siswa tidak ditemukan di kelas binaan Anda.');
         }
 
-        $tgl = date('d/m/Y');
-        $exists = Absen::where('nis', $siswa->nis)->where('tgl', $tgl)->exists();
+        $exists = Absen::where('nis', $siswa->nis)->where('tgl', $tglFormatted)->exists();
         if ($exists) {
-            return redirect('infoBk')->with('error', "Siswa \"{$siswa->nama}\" sudah tercatat tidak hadir hari ini.");
+            return redirect('infoBk?tgl=' . urlencode($tglYmd))->with('error', "Siswa \"{$siswa->nama}\" sudah tercatat tidak hadir pada tanggal {$tglFormatted}.");
         }
 
-        Absen::create([
-            'tgl'   => $tgl,
+        $absen = new Absen([
+            'tgl'   => $tglFormatted,
             'kelas' => $siswa->kelas,
             'nis'   => $siswa->nis,
             'ket'   => $request->ket,
             'opr'   => $bk->nama . ' (BK)',
         ]);
+        $absen->created_at = $tglYmd . ' ' . date('H:i:s');
+        $absen->updated_at = now();
+        $absen->save();
 
-        return redirect('infoBk')->with('success', "Ketidakhadiran \"{$siswa->nama}\" berhasil dicatat.");
+        return redirect('infoBk?tgl=' . urlencode($tglYmd))->with('success', "Ketidakhadiran \"{$siswa->nama}\" ({$tglFormatted}) berhasil dicatat.");
     }
 
     public function updateAbsen(Request $request, $id)
@@ -242,6 +252,7 @@ class BkController extends Controller
 
         $request->validate([
             'ket' => 'required|in:A,I,S',
+            'tgl' => 'nullable|date_format:Y-m-d',
         ]);
 
         $allowedClasses = $this->getAllowedClasses($bk);
@@ -249,7 +260,8 @@ class BkController extends Controller
             ->whereIn('kelas', $allowedClasses)
             ->update(['ket' => $request->ket]);
 
-        return redirect('infoBk')->with('success', 'Keterangan absensi siswa berhasil diperbarui.');
+        $redirectUrl = $request->filled('tgl') ? 'infoBk?tgl=' . urlencode($request->tgl) : 'infoBk';
+        return redirect($redirectUrl)->with('success', 'Keterangan absensi siswa berhasil diperbarui.');
     }
 
     public function hapusAbsen(Request $request, $id)
@@ -265,6 +277,8 @@ class BkController extends Controller
             ->whereIn('kelas', $allowedClasses)
             ->delete();
 
-        return redirect('infoBk')->with('success', 'Data ketidakhadiran siswa berhasil dihapus.');
+        $tgl = $request->query('tgl');
+        $redirectUrl = $tgl ? 'infoBk?tgl=' . urlencode($tgl) : 'infoBk';
+        return redirect($redirectUrl)->with('success', 'Data ketidakhadiran siswa berhasil dihapus.');
     }
 }

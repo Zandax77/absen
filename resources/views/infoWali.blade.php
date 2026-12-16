@@ -52,8 +52,8 @@
             <small class="text-muted">Nama: <b>{{session()->get('opr')}}</b></small>
         </div>
         <div class="mt-2 mt-md-0">
-            <a href="logoutWali" class="btn btn-outline-danger btn-sm shadow-sm" onclick="return confirm('Yakin ingin log out?')">
-                <i class="bi bi-box-arrow-right"></i> Log out
+            <a href="logoutWali" class="btn btn-outline-danger btn-sm shadow-sm" onclick="return confirm('Yakin ingin log out?')" title="Keluar">
+                <i class="bi bi-box-arrow-right"></i> <span class="d-none d-sm-inline">Keluar</span>
             </a>
         </div>
     </div>
@@ -69,11 +69,11 @@
     <div class="card card-custom">
         <div class="card-header bg-white border-0 pt-3 pt-sm-4 px-3 px-sm-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>
-                <h4 class="fw-bold mb-0 fs-5 fs-sm-4">Daftar Siswa Tidak Hadir</h4>
-                <p class="text-muted small mb-0"><i class="bi bi-calendar-event"></i> Tanggal: {{date('d/m/Y')}}</p>
+                <h5 class="fw-bold mb-0"><i class="bi bi-clipboard2-x text-primary me-1"></i> Tidak Hadir</h5>
+                <p class="text-muted small mb-0"><i class="bi bi-calendar-event me-1"></i> {{date('d/m/Y')}}</p>
             </div>
-            <button class="btn btn-warning fw-bold px-3 px-sm-4 shadow-sm btn-sm btn-sm-md" data-bs-target="#absen" data-bs-toggle="modal">
-                <i class="bi bi-plus-lg"></i> Tambah Data
+            <button class="btn btn-warning fw-bold px-3 shadow-sm btn-sm" data-bs-target="#absen" data-bs-toggle="modal" title="Tambah Data">
+                <i class="bi bi-person-plus-fill"></i> Tambah
             </button>
         </div>
         
@@ -96,11 +96,11 @@
                             <td class="fw-bold">{{$hasil['nama']}}</td>
                             <td class="text-center">
                                 @if($hasil['ket'] == 'A')
-                                    <span class="badge bg-danger badge-status">Alpha</span>
+                                    <span class="badge bg-danger badge-status"><i class="bi bi-x-circle-fill"></i> Alpha</span>
                                 @elseif($hasil['ket'] == 'I')
-                                    <span class="badge bg-info badge-status text-dark">Izin</span>
+                                    <span class="badge bg-info badge-status text-dark"><i class="bi bi-envelope-paper-fill"></i> Izin</span>
                                 @else
-                                    <span class="badge bg-warning badge-status text-dark">Sakit</span>
+                                    <span class="badge bg-warning badge-status text-dark"><i class="bi bi-thermometer-half"></i> Sakit</span>
                                 @endif
                             </td>
                             <td class="text-center">
@@ -153,13 +153,15 @@
             <div class="d-flex flex-wrap gap-2">
                 <a href="{{ url('rekapAbsen/histori') }}?kelas={{ urlencode(session()->get('kelas')) }}&awal={{ $awal }}&akhir={{ $akhir }}"
                    target="_blank"
-                   class="btn btn-outline-light btn-sm">
-                    <i class="bi bi-clock-history"></i> Histori Kelas
+                   class="btn btn-outline-light btn-sm"
+                   title="Histori Kelas">
+                    <i class="bi bi-clock-history"></i> Histori
                 </a>
                 <a href="{{ url('rekapAbsen/cetak.php') }}?kelas={{ urlencode(session()->get('kelas')) }}&awal={{ $awal }}&akhir={{ $akhir }}"
                    target="_blank"
-                   class="btn btn-light btn-sm text-primary fw-semibold">
-                    <i class="bi bi-printer"></i> Cetak Laporan
+                   class="btn btn-light btn-sm text-primary fw-semibold"
+                   title="Cetak Laporan">
+                    <i class="bi bi-printer-fill"></i> Cetak
                 </a>
             </div>
         </div>
@@ -187,19 +189,19 @@
             <div class="row g-3 mb-4">
                 <div class="col-4">
                     <div class="p-3 rounded-3 border bg-light text-center">
-                        <div class="small text-muted fw-semibold text-uppercase">Sakit</div>
+                        <div class="small text-muted fw-semibold text-uppercase"><i class="bi bi-thermometer-half text-warning me-1"></i>Sakit</div>
                         <div class="fs-4 fw-bold text-warning">{{ $rekapKelas->sum('total_s') }}</div>
                     </div>
                 </div>
                 <div class="col-4">
                     <div class="p-3 rounded-3 border bg-light text-center">
-                        <div class="small text-muted fw-semibold text-uppercase">Izin</div>
+                        <div class="small text-muted fw-semibold text-uppercase"><i class="bi bi-envelope-paper-fill text-info me-1"></i>Izin</div>
                         <div class="fs-4 fw-bold text-info">{{ $rekapKelas->sum('total_i') }}</div>
                     </div>
                 </div>
                 <div class="col-4">
                     <div class="p-3 rounded-3 border bg-light text-center">
-                        <div class="small text-muted fw-semibold text-uppercase">Alpha</div>
+                        <div class="small text-muted fw-semibold text-uppercase"><i class="bi bi-x-circle-fill text-danger me-1"></i>Alpha</div>
                         <div class="fs-4 fw-bold text-danger">{{ $rekapKelas->sum('total_a') }}</div>
                     </div>
                 </div>

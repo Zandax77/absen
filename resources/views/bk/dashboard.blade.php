@@ -61,16 +61,31 @@
         </div>
     @endif
 
-    <!-- Card 1: Pencatatan & Perubahan Absensi Hari Ini -->
+    <!-- Card 1: Pencatatan & Perubahan Absensi Berdasarkan Tanggal -->
     <div class="card card-custom mb-4">
         <div class="card-header py-3 px-3 px-sm-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>
-                <h5 class="fw-bold mb-0">Daftar Siswa Tidak Hadir Hari Ini</h5>
-                <p class="text-muted small mb-0"><i class="bi bi-calendar-event me-1"></i> Tanggal: {{ date('d/m/Y') }}</p>
+                <h5 class="fw-bold mb-0">Daftar Siswa Tidak Hadir</h5>
+                <p class="text-muted small mb-0"><i class="bi bi-calendar-event me-1"></i> Tanggal: {{ $tanggalFormatted }}</p>
             </div>
-            <button class="btn btn-primary fw-semibold px-3 shadow-sm btn-sm" data-bs-toggle="modal" data-bs-target="#modalTambahAbsenBk">
-                <i class="bi bi-plus-lg me-1"></i> Catat Absensi
-            </button>
+            <div class="d-flex align-items-center flex-wrap gap-2">
+                <form action="{{ url('infoBk') }}" method="GET" class="d-flex align-items-center gap-2">
+                    @if($selectedKelas !== '')
+                        <input type="hidden" name="kelas" value="{{ $selectedKelas }}">
+                    @endif
+                    <input type="hidden" name="awal" value="{{ $awal }}">
+                    <input type="hidden" name="akhir" value="{{ $akhir }}">
+                    <input type="date" name="tgl" value="{{ $tanggal }}" class="form-control form-control-sm w-auto" onchange="this.form.submit()" aria-label="Pilih tanggal absensi">
+                    @if($tanggal !== date('Y-m-d'))
+                        <a href="{{ url('infoBk') }}" class="btn btn-light btn-sm text-nowrap flex-shrink-0" title="Kembali ke Hari Ini">
+                            <i class="bi bi-calendar-check"></i> Hari Ini
+                        </a>
+                    @endif
+                </form>
+                <button class="btn btn-primary fw-semibold px-3 shadow-sm btn-sm text-nowrap flex-shrink-0" data-bs-toggle="modal" data-bs-target="#modalTambahAbsenBk" title="Catat Absensi">
+                    <i class="bi bi-person-plus-fill"></i> Catat
+                </button>
+            </div>
         </div>
         <div class="card-body p-3 p-sm-4">
             <!-- Mobile Card List (< md) -->
@@ -102,7 +117,7 @@
                                     data-bs-target="#modalEditAbsenBk">
                                 <i class="bi bi-pencil-square me-1"></i> Ubah
                             </button>
-                            <a href="{{ url('hapusAbsenBk/' . $item->id) }}"
+                            <a href="{{ url('hapusAbsenBk/' . $item->id) }}?tgl={{ $tanggal }}"
                                class="btn btn-light btn-sm text-danger border flex-fill"
                                onclick="return confirm('Batalkan ketidakhadiran siswa ini?')">
                                 <i class="bi bi-trash me-1"></i> Hapus
@@ -158,7 +173,7 @@
                                                 data-bs-target="#modalEditAbsenBk">
                                             <i class="bi bi-pencil-square"></i> Ubah
                                         </button>
-                                        <a href="{{ url('hapusAbsenBk/' . $item->id) }}"
+                                        <a href="{{ url('hapusAbsenBk/' . $item->id) }}?tgl={{ $tanggal }}"
                                            class="btn btn-light btn-sm text-danger border"
                                            onclick="return confirm('Batalkan ketidakhadiran siswa ini?')">
                                             <i class="bi bi-trash"></i> Hapus
@@ -235,19 +250,19 @@
             <div class="row g-3 mb-4">
                 <div class="col-4">
                     <div class="p-3 rounded-4 border bg-white bg-opacity-50 text-center">
-                        <div class="small text-muted fw-semibold text-uppercase">Sakit</div>
+                        <div class="small text-muted fw-semibold text-uppercase"><i class="bi bi-thermometer-half text-warning me-1"></i>Sakit</div>
                         <div class="fs-4 fw-bold text-warning">{{ $sumSakit }}</div>
                     </div>
                 </div>
                 <div class="col-4">
                     <div class="p-3 rounded-4 border bg-white bg-opacity-50 text-center">
-                        <div class="small text-muted fw-semibold text-uppercase">Izin</div>
+                        <div class="small text-muted fw-semibold text-uppercase"><i class="bi bi-envelope-paper-fill text-info me-1"></i>Izin</div>
                         <div class="fs-4 fw-bold text-info">{{ $sumIzin }}</div>
                     </div>
                 </div>
                 <div class="col-4">
                     <div class="p-3 rounded-4 border bg-white bg-opacity-50 text-center">
-                        <div class="small text-muted fw-semibold text-uppercase">Alpha</div>
+                        <div class="small text-muted fw-semibold text-uppercase"><i class="bi bi-x-circle-fill text-danger me-1"></i>Alpha</div>
                         <div class="fs-4 fw-bold text-danger">{{ $sumAlpha }}</div>
                     </div>
                 </div>
@@ -378,6 +393,7 @@
             </div>
             <form action="{{ url('simpanAbsenBk') }}" method="POST" novalidate>
                 @csrf
+                <input type="hidden" name="tgl" value="{{ $tanggal }}">
                 <div class="modal-body p-4">
                     @include('partials.student-search', [
                         'students' => $siswaList,
@@ -419,6 +435,7 @@
             </div>
             <form id="formEditAbsenBk" method="POST">
                 @csrf
+                <input type="hidden" name="tgl" value="{{ $tanggal }}">
                 <div class="modal-body p-4">
                     <div class="mb-3">
                         <label class="form-label fw-bold small text-muted text-uppercase">Nama Siswa</label>

@@ -105,8 +105,8 @@
                     <small class="text-muted" style="font-size: 0.75rem;">Petugas Absensi</small>
                 </div>
             </div>
-            <a href="logout" class="btn btn-sm btn-outline-danger px-3">
-                <i class="bi bi-box-arrow-right me-1"></i> Log out
+            <a href="logout" class="btn btn-sm btn-outline-danger px-3" title="Keluar">
+                <i class="bi bi-box-arrow-right"></i><span class="d-none d-sm-inline">Keluar</span>
             </a>
         </div>
     </nav>
@@ -116,13 +116,13 @@
             <!-- Title Section -->
             <div class="card-header-custom d-flex justify-content-between align-items-center">
                 <div>
-                    <h5 class="mb-1 fw-bold text-dark">Kelas: {{session()->get('kelas')}}</h5>
+                    <h5 class="mb-1 fw-bold text-dark"><i class="bi bi-mortarboard-fill text-primary me-1"></i> {{session()->get('kelas')}}</h5>
                     <div class="text-muted small">
                         <i class="bi bi-calendar3 me-1"></i> {{date('d F Y')}}
                     </div>
                 </div>
-                <button class="btn btn-primary btn-add shadow-sm" data-bs-target="#absen" data-bs-toggle="modal">
-                    <i class="bi bi-plus-lg me-1"></i> Tambah Siswa
+                <button class="btn btn-primary btn-add shadow-sm" data-bs-target="#absen" data-bs-toggle="modal" title="Tambah Siswa Tidak Hadir">
+                    <i class="bi bi-person-plus-fill"></i><span>Tambah</span>
                 </button>
             </div>
 
@@ -144,11 +144,11 @@
                             <td class="fw-medium text-dark">{{$hasil['nama']}}</td>
                             <td class="text-center">
                                 @if($hasil['ket'] == 'A')
-                                    <span class="badge badge-pill bg-alpha">Alpha</span>
+                                    <span class="badge badge-pill bg-alpha"><i class="bi bi-x-circle-fill"></i> Alpha</span>
                                 @elseif($hasil['ket'] == 'I')
-                                    <span class="badge badge-pill bg-izin">Izin</span>
+                                    <span class="badge badge-pill bg-izin"><i class="bi bi-envelope-paper-fill"></i> Izin</span>
                                 @else
-                                    <span class="badge badge-pill bg-sakit">Sakit</span>
+                                    <span class="badge badge-pill bg-sakit"><i class="bi bi-thermometer-half"></i> Sakit</span>
                                 @endif
                             </td>
                         </tr>
@@ -191,19 +191,19 @@
                             <label class="form-label fw-semibold small text-muted text-uppercase">Keterangan</label>
                             <div class="d-flex gap-2">
                                 <input type="radio" class="btn-check" name="ket" id="ket_a" value="A" checked>
-                                <label class="btn btn-outline-danger flex-fill" for="ket_a">Alpha</label>
+                                <label class="btn btn-outline-danger flex-fill" for="ket_a"><i class="bi bi-x-circle"></i> Alpha</label>
 
                                 <input type="radio" class="btn-check" name="ket" id="ket_i" value="I">
-                                <label class="btn btn-outline-info flex-fill" for="ket_i">Izin</label>
+                                <label class="btn btn-outline-info flex-fill" for="ket_i"><i class="bi bi-envelope-paper"></i> Izin</label>
 
                                 <input type="radio" class="btn-check" name="ket" id="ket_s" value="S">
-                                <label class="btn btn-outline-warning flex-fill" for="ket_s">Sakit</label>
+                                <label class="btn btn-outline-warning flex-fill" for="ket_s"><i class="bi bi-thermometer-half"></i> Sakit</label>
                             </div>
                         </div>
                     </div>
-                    <div class="modal-footer border-0 pt-0">
-                        <button type="button" class="btn btn-light text-muted w-100" data-bs-dismiss="modal">Batal</button>
-                        <button class="btn btn-primary w-100" type="submit">Simpan Data</button>
+                    <div class="modal-footer border-0 pt-0 flex-nowrap gap-2">
+                        <button type="button" class="btn btn-light text-muted flex-fill" data-bs-dismiss="modal"><i class="bi bi-x-lg"></i> Batal</button>
+                        <button class="btn btn-primary flex-fill" type="submit"><i class="bi bi-check2-circle"></i> Simpan</button>
                     </div>
                 </form>
             </div>

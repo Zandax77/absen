@@ -117,47 +117,47 @@
     </div>
   </div>
 
-  <!-- Nav Tabs -->
-  <div style="overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none;">
-  <ul class="nav nav-tabs nav-tabs-bordered mb-4 flex-nowrap" id="adminTabs" role="tablist" style="min-width:max-content;">
+  <!-- Nav Tabs (iOS Pill Segmented Bar, Ringkas & Tanpa Terpotong) -->
+  <div class="mb-4 p-1 rounded-4 d-inline-flex flex-wrap gap-1 w-100" style="background: rgba(255,255,255,0.52); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,0.85);">
+  <ul class="nav nav-pills flex-wrap gap-1 w-100" id="adminTabs" role="tablist">
     <li class="nav-item" role="presentation">
-      <button class="nav-link active fw-semibold" id="petugas-tab" data-bs-toggle="tab" data-bs-target="#tab-petugas" type="button" role="tab">
-        <i class="bi bi-person-check me-1"></i> Kelola Petugas Kelas
+      <button class="nav-link active fw-semibold btn-sm px-3 py-2 rounded-3" id="petugas-tab" data-bs-toggle="tab" data-bs-target="#tab-petugas" type="button" role="tab" title="Kelola Petugas Kelas">
+        <i class="bi bi-person-check-fill"></i> <span>Petugas</span>
         @if($petugasMenunggu > 0)
           <span class="badge bg-danger rounded-pill ms-1">{{ $petugasMenunggu }}</span>
         @endif
       </button>
     </li>
     <li class="nav-item" role="presentation">
-      <button class="nav-link fw-semibold" id="wali-tab" data-bs-toggle="tab" data-bs-target="#tab-wali" type="button" role="tab">
-        <i class="bi bi-person-lines-fill me-1"></i> Data Wali Kelas
+      <button class="nav-link fw-semibold btn-sm px-3 py-2 rounded-3" id="wali-tab" data-bs-toggle="tab" data-bs-target="#tab-wali" type="button" role="tab" title="Data Wali Kelas">
+        <i class="bi bi-person-lines-fill"></i> <span>Wali</span>
       </button>
     </li>
     <li class="nav-item" role="presentation">
-      <button class="nav-link fw-semibold" id="bk-tab" data-bs-toggle="tab" data-bs-target="#tab-bk" type="button" role="tab">
-        <i class="bi bi-heart-pulse-fill me-1"></i> Data Guru BK
-        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill ms-1">{{ $totalBk }}</span>
+      <button class="nav-link fw-semibold btn-sm px-3 py-2 rounded-3" id="bk-tab" data-bs-toggle="tab" data-bs-target="#tab-bk" type="button" role="tab" title="Data Guru BK">
+        <i class="bi bi-heart-pulse-fill"></i> <span>BK</span>
+        <span class="badge bg-secondary-subtle rounded-pill ms-1">{{ $totalBk }}</span>
       </button>
     </li>
     <li class="nav-item" role="presentation">
-      <button class="nav-link fw-semibold" id="siswa-tab" data-bs-toggle="tab" data-bs-target="#tab-siswa" type="button" role="tab">
-        <i class="bi bi-people-fill me-1"></i> Kelola Data Siswa
-        <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill ms-1">{{ $totalSiswa }}</span>
+      <button class="nav-link fw-semibold btn-sm px-3 py-2 rounded-3" id="siswa-tab" data-bs-toggle="tab" data-bs-target="#tab-siswa" type="button" role="tab" title="Kelola Data Siswa">
+        <i class="bi bi-people-fill"></i> <span>Siswa</span>
+        <span class="badge bg-info-subtle rounded-pill ms-1">{{ $totalSiswa }}</span>
       </button>
     </li>
     <li class="nav-item" role="presentation">
-      <button class="nav-link fw-semibold" id="import-tab" data-bs-toggle="tab" data-bs-target="#tab-import" type="button" role="tab">
-        <i class="bi bi-file-earmark-excel me-1"></i> Import Data Siswa
+      <button class="nav-link fw-semibold btn-sm px-3 py-2 rounded-3" id="import-tab" data-bs-toggle="tab" data-bs-target="#tab-import" type="button" role="tab" title="Import Data Siswa">
+        <i class="bi bi-file-earmark-excel-fill"></i> <span>Import</span>
       </button>
     </li>
     <li class="nav-item" role="presentation">
-      <button class="nav-link fw-semibold" id="shortcut-tab" data-bs-toggle="tab" data-bs-target="#tab-shortcut" type="button" role="tab">
-        <i class="bi bi-link-45deg me-1"></i> Akses Modul Aplikasi
+      <button class="nav-link fw-semibold btn-sm px-3 py-2 rounded-3" id="shortcut-tab" data-bs-toggle="tab" data-bs-target="#tab-shortcut" type="button" role="tab" title="Akses Modul Aplikasi">
+        <i class="bi bi-grid-fill"></i> <span>Modul</span>
       </button>
     </li>
     <li class="nav-item" role="presentation">
-      <button class="nav-link fw-semibold" id="settings-tab" data-bs-toggle="tab" data-bs-target="#tab-settings" type="button" role="tab">
-        <i class="bi bi-gear-fill me-1"></i> Pengaturan Sekolah
+      <button class="nav-link fw-semibold btn-sm px-3 py-2 rounded-3" id="settings-tab" data-bs-toggle="tab" data-bs-target="#tab-settings" type="button" role="tab" title="Pengaturan Sekolah">
+        <i class="bi bi-gear-fill"></i> <span>Pengaturan</span>
       </button>
     </li>
   </ul>

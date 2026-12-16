@@ -16,33 +16,38 @@
 
                 <div class="card-body">
 
-                  <div class="pt-4 pb-2">
-                    <h5 class="card-title text-center pb-0 fs-4">Login Wali Kelas</h5>
-                    <p class="text-center small">Masukkan kode pengguna dan sandi untuk login</p>
+                  <div class="pt-3 pb-2 text-center">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-info-subtle mb-2" style="width: 48px; height: 48px; font-size: 1.4rem;">
+                      <i class="bi bi-person-workspace"></i>
+                    </div>
+                    <h5 class="card-title text-center pb-0 fs-5 fw-bold">Portal Wali Kelas</h5>
                   </div>
 
                   <form class="row g-3 needs-validation" action="prosesLoginWali" method="POST">
                     @csrf
                     <div class="col-12">
-                      <label for="yourUsername" class="form-label">Kode Pengguna</label>
+                      <label for="yourUsername" class="form-label small fw-semibold"><i class="bi bi-person-badge me-1"></i>Kode Wali</label>
                       <div class="input-group has-validation">
-                        <span class="input-group-text" id="inputGroupPrepend">@</span>
-                        <input type="text" name="kode" class="form-control" id="yourUsername" required>
-                        <div class="invalid-feedback">Silahkan ketik kode pengguna di sini.</div>
+                        <span class="input-group-text" id="inputGroupPrepend"><i class="bi bi-person"></i></span>
+                        <input type="text" name="kode" class="form-control" id="yourUsername" placeholder="Kode wali" required>
+                        <div class="invalid-feedback">Wajib diisi.</div>
                       </div>
                     </div>
 
                     <div class="col-12">
-                      <label for="yourPassword" class="form-label">Kata Sandi</label>
-                      <input type="password" name="sandi" class="form-control" id="yourPassword" required>
-                      <div class="invalid-feedback">Silahkan masukkan kata sandi anda!</div>
+                      <label for="yourPassword" class="form-label small fw-semibold"><i class="bi bi-shield-lock me-1"></i>Kata Sandi</label>
+                      <div class="input-group has-validation">
+                        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                        <input type="password" name="sandi" class="form-control" id="yourPassword" placeholder="••••••••" required>
+                        <div class="invalid-feedback">Wajib diisi.</div>
+                      </div>
                     </div>
 
                     <div class="col-12">
-                      <button class="btn btn-primary w-100" type="submit">Login</button>
+                      <button class="btn btn-primary w-100" type="submit"><i class="bi bi-box-arrow-in-right"></i> Masuk</button>
                     </div>
-                    <div class="col-12">
-                      <p class="small mb-0">Belum mempunyai akun? <a href="regWaliKelas">Daftar akun sebagai pengguna</a></p>
+                    <div class="col-12 text-center">
+                      <a href="regWaliKelas" class="small fw-semibold"><i class="bi bi-person-plus me-1"></i>Daftar Akun</a>
                     </div>
                   </form>
 

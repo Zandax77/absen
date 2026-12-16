@@ -135,10 +135,25 @@
     }
 
     /* iOS Buttons */
+    .bi {
+        line-height: 1;
+        flex-shrink: 0;
+        vertical-align: middle;
+    }
+
     .btn {
         border-radius: 14px;
         font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.38rem;
+        white-space: nowrap;
         transition: transform 0.18s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    .btn.w-100 {
+        width: 100%;
     }
 
     .btn:active {
@@ -186,6 +201,10 @@
         border-radius: 999px;
         padding: 0.42em 0.8em;
         font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        white-space: nowrap;
     }
 
     /* High-contrast subtle badge & surface helpers (Bootstrap 5.2 compatibility) */
