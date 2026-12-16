@@ -216,6 +216,100 @@
                 </table>
             </div>
         </div>
+
+        @php
+            $chart7 = collect($tren7Hari ?? []);
+            $sum7S = (int) $chart7->sum('s');
+            $sum7I = (int) $chart7->sum('i');
+            $sum7A = (int) $chart7->sum('a');
+        @endphp
+
+        <div class="main-card mt-3">
+            <div class="card-header-custom d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <h6 class="mb-0 fw-bold text-dark">
+                        <i class="bi bi-bar-chart-fill text-primary me-1"></i> Grafik Ketidakhadiran 7 Hari Terakhir
+                    </h6>
+                    <small class="text-muted">Ringkasan Sakit, Izin, dan Alpha kelas {{ session()->get('kelas') }}</small>
+                </div>
+                <div class="d-flex flex-wrap gap-1">
+                    <span class="badge badge-pill bg-sakit">Sakit: {{ $sum7S }}</span>
+                    <span class="badge badge-pill bg-izin">Izin: {{ $sum7I }}</span>
+                    <span class="badge badge-pill bg-alpha">Alpha: {{ $sum7A }}</span>
+                </div>
+            </div>
+            <div class="p-3 p-sm-4">
+                <div style="position: relative; min-height: 220px;">
+                    <canvas id="chartPetugas7Hari"></canvas>
+                </div>
+            </div>
+        </div>
+
+        @php
+            $seringAbsen = $siswaSeringAbsen ?? [];
+        @endphp
+
+        <div class="main-card mt-3">
+            <div class="card-header-custom d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <h6 class="mb-0 fw-bold text-dark">
+                        <i class="bi bi-person-exclamation text-danger me-1"></i> Siswa Sering Tidak Hadir (7 Hari Terakhir)
+                    </h6>
+                    <small class="text-muted">Urutan ketidakhadiran terbanyak di kelas {{ session()->get('kelas') }}</small>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-4" width="60">No</th>
+                            <th>Nama Siswa</th>
+                            <th class="text-center">Rincian</th>
+                            <th class="text-center" width="100">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($seringAbsen as $idx => $st)
+                            @php
+                                $sCount = (int) data_get($st, 'total_s', 0);
+                                $iCount = (int) data_get($st, 'total_i', 0);
+                                $aCount = (int) data_get($st, 'total_a', 0);
+                                $allCount = (int) data_get($st, 'total_absen', 0);
+                            @endphp
+                            <tr>
+                                <td class="ps-4 text-muted">{{ $idx + 1 }}</td>
+                                <td>
+                                    <div class="fw-medium text-dark">{{ data_get($st, 'nama') }}</div>
+                                    <small class="text-muted">{{ data_get($st, 'nis') }}</small>
+                                </td>
+                                <td class="text-center">
+                                    <div class="d-inline-flex flex-wrap gap-1 justify-content-center">
+                                        @if($sCount > 0)
+                                            <span class="badge badge-pill bg-sakit">S: {{ $sCount }}</span>
+                                        @endif
+                                        @if($iCount > 0)
+                                            <span class="badge badge-pill bg-izin">I: {{ $iCount }}</span>
+                                        @endif
+                                        @if($aCount > 0)
+                                            <span class="badge badge-pill bg-alpha">A: {{ $aCount }}</span>
+                                        @endif
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-dark-subtle text-dark rounded-pill px-3 py-1 fw-bold">{{ $allCount }}x</span>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-muted small">
+                                    <i class="bi bi-emoji-smile me-1"></i> Tidak ada siswa yang tercatat tidak hadir dalam 7 hari terakhir.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
     
     <!-- Modal Tambah Absen -->
@@ -266,6 +360,39 @@
     ])
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const ctx = document.getElementById('chartPetugas7Hari');
+            if (!ctx) return;
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: @json($chart7->pluck('label')->values()),
+                    datasets: [
+                        { label: 'Sakit', data: @json($chart7->pluck('s')->values()), backgroundColor: '#f59e0b', borderRadius: 4 },
+                        { label: 'Izin', data: @json($chart7->pluck('i')->values()), backgroundColor: '#0284c7', borderRadius: 4 },
+                        { label: 'Alpha', data: @json($chart7->pluck('a')->values()), backgroundColor: '#dc2626', borderRadius: 4 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { stacked: true, grid: { display: false } },
+                        y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { usePointStyle: true, padding: 14 }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
     @include('partials.pwa-register')
 </body>
 </html>

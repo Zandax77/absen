@@ -159,10 +159,55 @@ class Kendali extends Controller
             ->where('tanggal', $tanggalYmd)
             ->exists();
 
+        $start7 = date('Y-m-d', strtotime('-6 days'));
+        $raw7Hari = Absen::where('kelas', $kelas)
+            ->whereBetween(DB::raw('DATE(created_at)'), [$start7, $tanggalYmd])
+            ->select(
+                DB::raw('DATE(created_at) as tanggal'),
+                DB::raw("COALESCE(SUM(CASE WHEN ket = 'S' THEN 1 ELSE 0 END), 0) as total_s"),
+                DB::raw("COALESCE(SUM(CASE WHEN ket = 'I' THEN 1 ELSE 0 END), 0) as total_i"),
+                DB::raw("COALESCE(SUM(CASE WHEN ket = 'A' THEN 1 ELSE 0 END), 0) as total_a")
+            )
+            ->groupBy(DB::raw('DATE(created_at)'))
+            ->get()
+            ->keyBy('tanggal');
+
+        $tren7Hari = collect();
+        for ($i = 6; $i >= 0; $i--) {
+            $d = date('Y-m-d', strtotime("-{$i} days"));
+            $row = $raw7Hari->get($d);
+            $tren7Hari->push([
+                'label' => date('d M', strtotime($d)),
+                's'     => (int) ($row->total_s ?? 0),
+                'i'     => (int) ($row->total_i ?? 0),
+                'a'     => (int) ($row->total_a ?? 0),
+            ]);
+        }
+
+        $siswaSeringAbsen = Absen::where('absens.kelas', $kelas)
+            ->whereBetween(DB::raw('DATE(absens.created_at)'), [$start7, $tanggalYmd])
+            ->join('siswas', 'siswas.nis', '=', 'absens.nis')
+            ->select(
+                'siswas.nis',
+                'siswas.nama',
+                DB::raw("COALESCE(SUM(CASE WHEN absens.ket = 'S' THEN 1 ELSE 0 END), 0) as total_s"),
+                DB::raw("COALESCE(SUM(CASE WHEN absens.ket = 'I' THEN 1 ELSE 0 END), 0) as total_i"),
+                DB::raw("COALESCE(SUM(CASE WHEN absens.ket = 'A' THEN 1 ELSE 0 END), 0) as total_a"),
+                DB::raw('COUNT(*) as total_absen')
+            )
+            ->groupBy('siswas.nis', 'siswas.nama')
+            ->orderByDesc('total_absen')
+            ->orderByDesc('total_a')
+            ->orderBy('siswas.nama', 'asc')
+            ->limit(5)
+            ->get();
+
         return view('absenKelas', [
             'data' => $data,
             'absen' => $absen,
             'sudahLaporNihil' => $sudahLaporNihil,
+            'tren7Hari' => $tren7Hari,
+            'siswaSeringAbsen' => $siswaSeringAbsen,
         ]);
     }
 
