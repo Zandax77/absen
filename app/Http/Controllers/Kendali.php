@@ -16,12 +16,7 @@ use Illuminate\Support\Facades\Hash;
 class Kendali extends Controller
 {
     public function index(Request $request){
-        if($request->session('opr')==""){
-            return redirect('loginKelas');
-        }
-        else{
-            return redirect('absenKelas');
-        }
+        return view('landing');
     }
 
     public function info(){
