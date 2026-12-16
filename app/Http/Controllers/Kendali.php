@@ -29,8 +29,8 @@ class Kendali extends Controller
     }
 
     public function logout(Request $request){
-        $request->session('opr')->flush();
-        return redirect('');
+        $request->session()->flush();
+        return redirect('/');
     }
 
     public function prosesLoginKelas(Request $request){
@@ -244,7 +244,7 @@ class Kendali extends Controller
 
     public function logoutWali(Request $request){
         $request->session()->flush();
-        return redirect('wali');
+        return redirect('/');
     }
 
     public function regWali(){

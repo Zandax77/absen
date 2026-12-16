@@ -53,7 +53,7 @@ class BkController extends Controller
     public function logout(Request $request)
     {
         $request->session()->forget(['bk_id', 'bk_nama', 'bk_kode']);
-        return redirect('bk');
+        return redirect('/');
     }
 
     private function getAllowedClasses(Bk $bk): array

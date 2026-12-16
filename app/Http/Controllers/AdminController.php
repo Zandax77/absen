@@ -60,7 +60,7 @@ class AdminController extends Controller
     public function logout(Request $request)
     {
         $request->session()->forget(['role', 'admin_id', 'admin_username']);
-        return redirect('admin/login')->with('success', 'Anda telah berhasil logout.');
+        return redirect('/')->with('success', 'Anda telah berhasil logout.');
     }
 
     /**
