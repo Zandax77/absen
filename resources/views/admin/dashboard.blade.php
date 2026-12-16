@@ -787,6 +787,13 @@
         </div>
       </div>
 
+      <div class="mb-4">
+        @include('partials.class-report-status', [
+            'statusPelaporanKelas' => $statusPelaporanKelas,
+            'tanggalLabel' => date('d/m/Y'),
+        ])
+      </div>
+
       <div class="row g-3 mb-4">
         <div class="col-12 col-lg-8">
           <div class="card p-3 p-sm-4 h-100">

@@ -13,6 +13,7 @@ use App\Models\Bk;
 use App\Models\Siswa;
 use App\Models\Absen;
 use App\Models\Setting;
+use App\Services\AbsenceNotificationService;
 
 class AdminController extends Controller
 {
@@ -141,6 +142,10 @@ class AdminController extends Controller
             ->orderBy('kelas', 'asc')
             ->pluck('kelas');
 
+        $statusPelaporanKelas = app(AbsenceNotificationService::class)
+            ->getClassReportStatuses($daftarKelas->toArray(), date('Y-m-d'));
+        $kelasAktifHariIni = $statusPelaporanKelas->where('status', '!=', 'belum_lapor')->count();
+
         $currentSchoolName = Setting::get('school_name', 'SMKN 6 JEMBER');
         $currentSchoolLogo = Setting::get('school_logo', 'images/logo_smk6.png');
         $currentAppTitle   = Setting::get('app_title', 'Aplikasi Pencatat Kehadiran Siswa Kelas');
@@ -162,6 +167,7 @@ class AdminController extends Controller
             'totalAbsenBulanIni',
             'totalAbsenAll',
             'kelasAktifHariIni',
+            'statusPelaporanKelas',
             'trenPenggunaan',
             'topOperator',
             'distribusiKet',

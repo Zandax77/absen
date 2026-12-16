@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Absen;
 use App\Models\Bk;
+use App\Models\LaporanAbsen;
 use App\Models\Siswa;
 use App\Services\AbsenceNotificationService;
 use Illuminate\Http\Request;
@@ -184,7 +185,9 @@ class BkController extends Controller
                 ->orderBy('tanggal', 'asc')
                 ->get();
 
-        $notifications = app(AbsenceNotificationService::class)->getNotifications($filterClasses, $awal, $akhir);
+        $notifService = app(AbsenceNotificationService::class);
+        $notifications = $notifService->getNotifications($filterClasses, $awal, $akhir);
+        $statusPelaporanKelas = $notifService->getClassReportStatuses($filterClasses, $tanggal);
 
         return view('bk.dashboard', compact(
             'bk',
@@ -199,7 +202,8 @@ class BkController extends Controller
             'monitoringSiswa',
             'rekapPerKelas',
             'trenHarian',
-            'notifications'
+            'notifications',
+            'statusPelaporanKelas'
         ));
     }
 
@@ -243,6 +247,8 @@ class BkController extends Controller
         $absen->created_at = $tglYmd . ' ' . date('H:i:s');
         $absen->updated_at = now();
         $absen->save();
+
+        LaporanAbsen::where('kelas', $siswa->kelas)->where('tanggal', $tglYmd)->delete();
 
         return redirect('infoBk?tgl=' . urlencode($tglYmd))->with('success', "Ketidakhadiran \"{$siswa->nama}\" ({$tglFormatted}) berhasil dicatat.");
     }

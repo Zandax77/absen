@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Absen;
+use App\Models\LaporanAbsen;
 use App\Models\Siswa;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -194,5 +195,57 @@ class AbsenceNotificationService
             'start_date' => $bestStart ? Carbon::createFromFormat('Y-m-d', $bestStart)->format('d/m/Y') : null,
             'end_date'   => $bestEnd ? Carbon::createFromFormat('Y-m-d', $bestEnd)->format('d/m/Y') : null,
         ];
+    }
+
+    /**
+     * Ambil status pelaporan absensi per kelas pada tanggal tertentu (Y-m-d).
+     * Status: 'ada_absen' | 'nihil' | 'belum_lapor'
+     */
+    public function getClassReportStatuses(array $classes, string $tanggalYmd): \Illuminate\Support\Collection
+    {
+        if (empty($classes)) {
+            return collect();
+        }
+
+        $tglDmy = Carbon::createFromFormat('Y-m-d', $tanggalYmd)->format('d/m/Y');
+
+        $absenCounts = Absen::whereIn('kelas', $classes)
+            ->where('tgl', $tglDmy)
+            ->select('kelas', DB::raw('COUNT(*) as total'))
+            ->groupBy('kelas')
+            ->pluck('total', 'kelas');
+
+        $nihilReports = LaporanAbsen::whereIn('kelas', $classes)
+            ->where('tanggal', $tanggalYmd)
+            ->get()
+            ->keyBy('kelas');
+
+        return collect($classes)->map(function ($kelas) use ($absenCounts, $nihilReports) {
+            $count = (int) ($absenCounts[$kelas] ?? 0);
+            if ($count > 0) {
+                return [
+                    'kelas'  => $kelas,
+                    'status' => 'ada_absen',
+                    'label'  => "Sudah Lapor ({$count} tidak hadir)",
+                    'count'  => $count,
+                ];
+            }
+
+            if ($nihilReports->has($kelas)) {
+                return [
+                    'kelas'  => $kelas,
+                    'status' => 'nihil',
+                    'label'  => 'Sudah Lapor (Nihil)',
+                    'count'  => 0,
+                ];
+            }
+
+            return [
+                'kelas'  => $kelas,
+                'status' => 'belum_lapor',
+                'label'  => 'Belum Lapor',
+                'count'  => 0,
+            ];
+        });
     }
 }

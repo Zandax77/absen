@@ -66,6 +66,11 @@
         </div>
     @endif
 
+    @include('partials.class-report-status', [
+        'statusPelaporanKelas' => $statusPelaporanKelas,
+        'tanggalLabel' => $tanggalFormatted,
+    ])
+
     @include('partials.absence-notifications', [
         'notifications' => $notifications,
         'awal' => $awal,

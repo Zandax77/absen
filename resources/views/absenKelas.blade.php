@@ -133,14 +133,35 @@
             <!-- Title Section -->
             <div class="card-header-custom d-flex justify-content-between align-items-center">
                 <div>
-                    <h5 class="mb-1 fw-bold text-dark"><i class="bi bi-mortarboard-fill text-primary me-1"></i> {{session()->get('kelas')}}</h5>
+                    <h5 class="mb-1 fw-bold text-dark">
+                        <i class="bi bi-mortarboard-fill text-primary me-1"></i> {{session()->get('kelas')}}
+                        @if(count($absen) > 0 || !empty($sudahLaporNihil))
+                            <span class="badge bg-success-subtle text-success border border-success-subtle ms-1" style="font-size: 0.7rem;">
+                                <i class="bi bi-check-circle-fill me-1"></i>Sudah Lapor
+                            </span>
+                        @else
+                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle ms-1" style="font-size: 0.7rem;">
+                                <i class="bi bi-exclamation-circle-fill me-1"></i>Belum Lapor
+                            </span>
+                        @endif
+                    </h5>
                     <div class="text-muted small">
                         <i class="bi bi-calendar3 me-1"></i> {{date('d F Y')}}
                     </div>
                 </div>
-                <button class="btn btn-primary btn-add shadow-sm" data-bs-target="#absen" data-bs-toggle="modal" title="Tambah Siswa Tidak Hadir">
-                    <i class="bi bi-person-plus-fill"></i><span>Tambah</span>
-                </button>
+                <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end">
+                    @if(count($absen) === 0 && empty($sudahLaporNihil))
+                        <form action="{{ route('petugas.laporNihil') }}" method="POST" class="d-inline" onsubmit="return confirm('Laporkan bahwa seluruh siswa kelas {{ session()->get('kelas') }} hadir semua hari ini?')">
+                            @csrf
+                            <button type="submit" class="btn btn-success btn-add shadow-sm" title="Laporkan Semua Hadir (Nihil)">
+                                <i class="bi bi-check2-all"></i><span>Lapor Nihil</span>
+                            </button>
+                        </form>
+                    @endif
+                    <button class="btn btn-primary btn-add shadow-sm" data-bs-target="#absen" data-bs-toggle="modal" title="Tambah Siswa Tidak Hadir">
+                        <i class="bi bi-person-plus-fill"></i><span>Tambah</span>
+                    </button>
+                </div>
             </div>
 
             <!-- Table Section -->
@@ -174,7 +195,19 @@
                             <td colspan="3">
                                 <div class="empty-state">
                                     <i class="bi bi-clipboard-check"></i>
-                                    <p class="mb-0">Semua siswa hadir (Nihil)</p>
+                                    <p class="mb-3">Semua siswa hadir (Nihil)</p>
+                                    @if(!empty($sudahLaporNihil))
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+                                            <i class="bi bi-check-circle-fill me-1"></i> Laporan Hadir Semua (Nihil) hari ini sudah dikirim
+                                        </span>
+                                    @else
+                                        <form action="{{ route('petugas.laporNihil') }}" method="POST" class="d-inline" onsubmit="return confirm('Laporkan bahwa seluruh siswa kelas {{ session()->get('kelas') }} hadir semua hari ini?')">
+                                            @csrf
+                                            <button type="submit" class="btn btn-success btn-sm px-3 fw-semibold shadow-sm">
+                                                <i class="bi bi-check2-all me-1"></i> Laporkan Hadir Semua (Nihil)
+                                            </button>
+                                        </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

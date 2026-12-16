@@ -20,6 +20,7 @@ Route::post('simpanPetugasKelas', [Kendali::class, 'simpanPetugasKelas']);
 Route::get('cek-kode-akun', [Kendali::class, 'cekKodeAkun']);
 Route::get('absenKelas', [Kendali::class, 'absenKelas']);
 Route::post('simpanAbsenKelas', [Kendali::class, 'simpanAbsenKelas']);
+Route::post('laporAbsenNihil', [Kendali::class, 'laporAbsenNihil'])->name('petugas.laporNihil');
 Route::post('petugas/password', [Kendali::class, 'updatePetugasPassword'])->name('petugas.password.update');
 
 // Wali Kelas

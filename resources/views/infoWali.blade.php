@@ -75,6 +75,21 @@
         </div>
     @endif
 
+    @if(!empty($belumLaporHariIni))
+        <div class="alert alert-warning border-0 shadow-sm mb-3 d-flex align-items-start gap-2" role="alert">
+            <i class="bi bi-exclamation-triangle-fill fs-5 text-warning flex-shrink-0"></i>
+            <div>
+                <div class="fw-bold">Petugas Kelas Belum Melaporkan Absensi Hari Ini</div>
+                <div class="small">Belum ada catatan ketidakhadiran maupun laporan <strong>Hadir Semua (Nihil)</strong> dari petugas kelas <strong>{{ session()->get('kelas') }}</strong> untuk tanggal {{ date('d/m/Y') }}.</div>
+            </div>
+        </div>
+    @elseif(!empty($sudahLaporNihil) && count($absen) === 0)
+        <div class="alert alert-success border-0 shadow-sm mb-3 d-flex align-items-center gap-2" role="alert">
+            <i class="bi bi-check2-all fs-5 flex-shrink-0"></i>
+            <div class="small">Petugas kelas <strong>{{ session()->get('kelas') }}</strong> sudah melaporkan bahwa <strong>seluruh siswa hadir (Nihil)</strong> hari ini.</div>
+        </div>
+    @endif
+
     @include('partials.absence-notifications', [
         'notifications' => $notifications,
         'awal' => $awal,

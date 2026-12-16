@@ -8,6 +8,7 @@ use App\Models\Petugas;
 use App\Models\Absen;
 use App\Models\Wali;
 use App\Models\Bk;
+use App\Models\LaporanAbsen;
 use App\Services\AbsenceNotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -149,11 +150,44 @@ class Kendali extends Controller
         $kelas = $request->session()->get('kelas');
         $data = Siswa::where('kelas', $kelas)->get();
         $tgl = date('d/m/Y');
+        $tanggalYmd = date('Y-m-d');
         $absen = Absen::where('tgl', $tgl)->where('absens.kelas', $kelas)
             ->join('siswas', 'siswas.nis', '=', 'absens.nis')
             ->select('siswas.nama', 'absens.ket')
             ->get();
-        return view('absenKelas', ['data' => $data, 'absen' => $absen]);
+        $sudahLaporNihil = LaporanAbsen::where('kelas', $kelas)
+            ->where('tanggal', $tanggalYmd)
+            ->exists();
+
+        return view('absenKelas', [
+            'data' => $data,
+            'absen' => $absen,
+            'sudahLaporNihil' => $sudahLaporNihil,
+        ]);
+    }
+
+    public function laporAbsenNihil(Request $request)
+    {
+        date_default_timezone_set('Asia/Jakarta');
+        if (!$this->hasPortalSession($request, 'petugas')) {
+            return redirect('loginKelas');
+        }
+
+        $kelas = $request->session()->get('kelas');
+        $opr = $request->session()->get('opr');
+        $tgl = date('d/m/Y');
+        $tanggalYmd = date('Y-m-d');
+
+        if (Absen::where('kelas', $kelas)->where('tgl', $tgl)->exists()) {
+            return redirect('absenKelas')->with('error', 'Sudah ada catatan siswa tidak hadir hari ini.');
+        }
+
+        LaporanAbsen::updateOrCreate(
+            ['kelas' => $kelas, 'tanggal' => $tanggalYmd],
+            ['tgl' => $tgl, 'status' => 'nihil', 'opr' => $opr]
+        );
+
+        return redirect('absenKelas')->with('success', "Laporan kehadiran kelas {$kelas} (Nihil / Hadir Semua) hari ini berhasil dikirim.");
     }
 
     public function simpanAbsenKelas(Request $request){
@@ -223,6 +257,9 @@ class Kendali extends Controller
             'ket'   => $ket,
             'opr'   => $opr,
         ]);
+
+        // Jika sebelumnya dilaporkan nihil pada hari yang sama, hapus penanda nihil
+        LaporanAbsen::where('kelas', $kelas)->where('tgl', $tgl)->delete();
 
         return redirect($redirectPath)->with('success', 'Ketidakhadiran siswa berhasil dicatat.');
     }
@@ -369,6 +406,10 @@ class Kendali extends Controller
             ->get();
         
         $notifications = app(AbsenceNotificationService::class)->getNotifications([$kelas], $awal, $akhir);
+        $sudahLaporNihil = LaporanAbsen::where('kelas', $kelas)
+            ->where('tanggal', date('Y-m-d'))
+            ->exists();
+        $belumLaporHariIni = $data->isEmpty() && !$sudahLaporNihil;
 
         return view('infoWali', [
             'absen' => $data,
@@ -378,6 +419,8 @@ class Kendali extends Controller
             'awal' => $awal,
             'akhir' => $akhir,
             'notifications' => $notifications,
+            'sudahLaporNihil' => $sudahLaporNihil,
+            'belumLaporHariIni' => $belumLaporHariIni,
         ]);
     }
 
