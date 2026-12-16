@@ -31,9 +31,14 @@
             <h5 class="mb-0 text-primary fw-bold fs-6 fs-md-5 lh-sm">
                 <i class="bi bi-heart-pulse-fill me-1"></i> Portal Guru BK: {{ $bk->nama }}
             </h5>
-            <a href="{{ url('logoutBk') }}" class="btn btn-outline-danger btn-sm shadow-sm flex-shrink-0" onclick="return confirm('Yakin ingin log out?')">
-                <i class="bi bi-box-arrow-right"></i> <span class="d-none d-sm-inline">Log out</span>
-            </a>
+            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                <button type="button" class="btn btn-outline-primary btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#modalGantiPassword" title="Ganti Kata Sandi">
+                    <i class="bi bi-key-fill"></i> <span class="d-none d-sm-inline">Ganti Sandi</span>
+                </button>
+                <a href="{{ url('logoutBk') }}" class="btn btn-outline-danger btn-sm shadow-sm" onclick="return confirm('Yakin ingin log out?')">
+                    <i class="bi bi-box-arrow-right"></i> <span class="d-none d-sm-inline">Log out</span>
+                </a>
+            </div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-1">
             <small class="text-muted me-1">Kelas Binaan:</small>
@@ -544,5 +549,10 @@
         }
     });
 </script>
+
+@include('partials.change-password-modal', [
+    'action' => route('bk.password.update'),
+    'roleLabel' => 'Guru BK',
+])
 
 @endsection

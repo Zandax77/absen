@@ -10,6 +10,7 @@ use App\Models\Wali;
 use App\Models\Bk;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
 
 
 
@@ -38,6 +39,7 @@ class Kendali extends Controller
 
         $petugas = Petugas::where('kode', $user)->where('status','disetujui')->first();
         if ($petugas && \Illuminate\Support\Facades\Hash::check($pass, $petugas->sandi)) {
+            $request->session()->put('petugas_id', $petugas->id);
             $request->session()->put('opr', $petugas->nama);
             $request->session()->put('kelas', $petugas->kelas);
             return redirect('absenKelas');
@@ -231,6 +233,7 @@ class Kendali extends Controller
                 $matchedWali->save();
             }
 
+            $request->session()->put('wali_id', $matchedWali->id);
             $request->session()->put('opr', $matchedWali->nama);
             $request->session()->put('kelas', $matchedWali->kelas);
             return redirect('infoWali');
@@ -689,5 +692,84 @@ class Kendali extends Controller
             ->get();
             return view('generalAbsen',['data'=>$data]);
     }
-    
+
+    /**
+     * Ubah kata sandi akun Petugas Kelas yang sedang login
+     */
+    public function updatePetugasPassword(Request $request)
+    {
+        return $this->updatePortalPassword($request, Petugas::class, 'petugas_id', 'loginKelas', 'Petugas Kelas');
+    }
+
+    /**
+     * Ubah kata sandi akun Wali Kelas yang sedang login
+     */
+    public function updateWaliPassword(Request $request)
+    {
+        return $this->updatePortalPassword($request, Wali::class, 'wali_id', 'wali', 'Wali Kelas', true);
+    }
+
+    /**
+     * Helper bersama untuk mengubah kata sandi akun portal (Petugas Kelas / Wali Kelas)
+     */
+    private function updatePortalPassword(
+        Request $request,
+        string $modelClass,
+        string $sessionIdKey,
+        string $loginPath,
+        string $roleLabel,
+        bool $supportLegacyMd5 = false
+    ) {
+        if (!$request->session()->has('opr') && !$request->session()->has($sessionIdKey)) {
+            return redirect($loginPath);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'current_password' => 'required|string',
+            'new_password'     => 'required|string|min:6|confirmed',
+        ], [
+            'current_password.required' => 'Kata sandi saat ini wajib diisi.',
+            'new_password.required'     => 'Kata sandi baru wajib diisi.',
+            'new_password.min'          => 'Kata sandi baru minimal terdiri dari 6 karakter.',
+            'new_password.confirmed'    => 'Konfirmasi kata sandi baru tidak cocok.',
+        ]);
+
+        if ($validator->fails()) {
+            return back()
+                ->withErrors($validator)
+                ->with('open_password_modal', true);
+        }
+
+        $userId = $request->session()->get($sessionIdKey);
+        $user = $userId ? $modelClass::find($userId) : null;
+
+        if (!$user && $request->session()->has('opr')) {
+            $user = $modelClass::where('nama', $request->session()->get('opr'))
+                ->where('kelas', $request->session()->get('kelas'))
+                ->first();
+        }
+
+        if (!$user) {
+            return redirect($loginPath)->with('error', 'Sesi tidak valid, silakan login kembali.');
+        }
+
+        $current = (string) $request->current_password;
+        $validCurrent = Hash::check($current, $user->sandi)
+            || ($supportLegacyMd5 && hash_equals((string) $user->sandi, md5($current)));
+
+        if (!$validCurrent) {
+            return back()
+                ->with('password_error', 'Kata sandi saat ini tidak sesuai!')
+                ->with('open_password_modal', true);
+        }
+
+        $user->update([
+            'sandi' => Hash::make($request->new_password),
+        ]);
+
+        $request->session()->put($sessionIdKey, $user->id);
+
+        return back()->with('success', "Kata sandi {$roleLabel} berhasil diubah!");
+    }
+
 }

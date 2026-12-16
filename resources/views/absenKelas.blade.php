@@ -105,13 +105,30 @@
                     <small class="text-muted" style="font-size: 0.75rem;">Petugas Absensi</small>
                 </div>
             </div>
-            <a href="logout" class="btn btn-sm btn-outline-danger px-3" title="Keluar">
-                <i class="bi bi-box-arrow-right"></i><span class="d-none d-sm-inline">Keluar</span>
-            </a>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-outline-primary px-3" data-bs-toggle="modal" data-bs-target="#modalGantiPassword" title="Ganti Kata Sandi">
+                    <i class="bi bi-key-fill"></i> <span class="d-none d-sm-inline">Ganti Sandi</span>
+                </button>
+                <a href="logout" class="btn btn-sm btn-outline-danger px-3" title="Keluar">
+                    <i class="bi bi-box-arrow-right"></i> <span class="d-none d-sm-inline">Keluar</span>
+                </a>
+            </div>
         </div>
     </nav>
 
     <div class="container mb-5">
+        @if(session('success'))
+            <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm mt-3 mb-0" role="alert">
+                <i class="bi bi-check-circle-fill me-1"></i> {{ session('success') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
+        @if(session('error'))
+            <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm mt-3 mb-0" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ session('error') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
         <div class="main-card">
             <!-- Title Section -->
             <div class="card-header-custom d-flex justify-content-between align-items-center">
@@ -209,6 +226,11 @@
             </div>
         </div>
     </div>
+
+    @include('partials.change-password-modal', [
+        'action' => route('petugas.password.update'),
+        'roleLabel' => 'Petugas Kelas',
+    ])
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
     @include('partials.pwa-register')

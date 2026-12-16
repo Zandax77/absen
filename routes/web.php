@@ -20,6 +20,7 @@ Route::post('simpanPetugasKelas', [Kendali::class, 'simpanPetugasKelas']);
 Route::get('cek-kode-akun', [Kendali::class, 'cekKodeAkun']);
 Route::get('absenKelas', [Kendali::class, 'absenKelas']);
 Route::post('simpanAbsenKelas', [Kendali::class, 'simpanAbsenKelas']);
+Route::post('petugas/password', [Kendali::class, 'updatePetugasPassword'])->name('petugas.password.update');
 
 // Wali Kelas
 Route::get('wali', [Kendali::class, 'loginWali']);
@@ -32,6 +33,7 @@ Route::post('simpanAbsenKelasWali', [Kendali::class, 'simpanAbsenKelasWali']);
 Route::get('hapusAbsen/{id}', [Kendali::class, 'hapusAbsen']);
 Route::get('editAbsen/{id}', [Kendali::class, 'editAbsen']);
 Route::post('updateAbsen/{id}', [Kendali::class, 'ubahAbsen']);
+Route::post('wali/password', [Kendali::class, 'updateWaliPassword'])->name('wali.password.update');
 
 // Guru BK
 Route::get('bk', [BkController::class, 'loginForm']);
@@ -41,6 +43,7 @@ Route::get('infoBk', [BkController::class, 'dashboard']);
 Route::post('simpanAbsenBk', [BkController::class, 'simpanAbsen']);
 Route::post('updateAbsenBk/{id}', [BkController::class, 'updateAbsen']);
 Route::get('hapusAbsenBk/{id}', [BkController::class, 'hapusAbsen']);
+Route::post('bk/password', [BkController::class, 'updatePassword'])->name('bk.password.update');
 
 // Rekap Harian
 Route::post('rekapHarian', [Kendali::class, 'rekapHarian']);
@@ -79,6 +82,7 @@ Route::middleware(['admin'])->group(function () {
     Route::post('admin/bk/import', [AdminController::class, 'importBk'])->name('admin.bk.import');
     Route::get('admin/template/bk', [AdminController::class, 'downloadTemplateBk'])->name('admin.template.bk');
     Route::post('admin/bk/{id}/reset-password', [AdminController::class, 'resetBkPassword'])->name('admin.bk.resetPassword');
+    Route::post('admin/bk/{id}/generate-share', [AdminController::class, 'generateBkSharePassword'])->name('admin.bk.generateShare');
 
     // Manajemen Siswa (CRUD)
     Route::post('admin/siswa', [AdminController::class, 'storeSiswa'])->name('admin.siswa.store');
@@ -99,5 +103,7 @@ Route::middleware(['admin'])->group(function () {
     // Ubah Password Admin & Reset Password Pengguna
     Route::post('admin/password', [AdminController::class, 'updatePassword'])->name('admin.password.update');
     Route::post('admin/petugas/{id}/reset-password', [AdminController::class, 'resetPetugasPassword'])->name('admin.petugas.resetPassword');
+    Route::post('admin/petugas/{id}/generate-share', [AdminController::class, 'generatePetugasSharePassword'])->name('admin.petugas.generateShare');
     Route::post('admin/wali/{id}/reset-password', [AdminController::class, 'resetWaliPassword'])->name('admin.wali.resetPassword');
+    Route::post('admin/wali/{id}/generate-share', [AdminController::class, 'generateWaliSharePassword'])->name('admin.wali.generateShare');
 });

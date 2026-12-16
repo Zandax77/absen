@@ -571,6 +571,54 @@ class AdminController extends Controller
     }
 
     /**
+     * Buat sandi baru untuk dibagikan kepada Petugas Kelas (AJAX)
+     */
+    public function generatePetugasSharePassword($id)
+    {
+        return $this->generateSharePassword(Petugas::class, $id, 'loginKelas');
+    }
+
+    /**
+     * Buat sandi baru untuk dibagikan kepada Wali Kelas (AJAX)
+     */
+    public function generateWaliSharePassword($id)
+    {
+        return $this->generateSharePassword(Wali::class, $id, 'wali');
+    }
+
+    /**
+     * Buat sandi baru untuk dibagikan kepada Guru BK (AJAX)
+     */
+    public function generateBkSharePassword($id)
+    {
+        return $this->generateSharePassword(Bk::class, $id, 'bk', true);
+    }
+
+    /**
+     * Helper bersama untuk membuat sandi acak dan mereset akun agar siap dibagikan
+     */
+    private function generateSharePassword(string $modelClass, $id, string $loginPath, bool $defaultAllClasses = false)
+    {
+        $user = $modelClass::findOrFail($id);
+        $chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+        $plainPassword = '';
+        for ($i = 0; $i < 8; $i++) {
+            $plainPassword .= $chars[random_int(0, strlen($chars) - 1)];
+        }
+
+        $user->update(['sandi' => Hash::make($plainPassword)]);
+
+        return response()->json([
+            'success'   => true,
+            'nama'      => $user->nama,
+            'kelas'     => $user->kelas ?: ($defaultAllClasses ? 'Semua Kelas' : ''),
+            'kode'      => $user->kode,
+            'sandi'     => $plainPassword,
+            'login_url' => url($loginPath),
+        ]);
+    }
+
+    /**
      * Reset Password Guru BK dari Dashboard
      */
     public function resetBkPassword(Request $request, $id)
@@ -811,8 +859,19 @@ class AdminController extends Controller
         }
 
         $created = Bk::create($payload);
-        return redirect(url('admin') . '?tab=bk')
+        $redirect = redirect(url('admin') . '?tab=bk')
             ->with('success', "Akun guru BK \"{$created->nama}\" berhasil ditambahkan!");
+
+        return $this->withShareAkun(
+            $redirect,
+            'Guru BK',
+            'Portal Guru BK',
+            'bk',
+            'admin.bk.generateShare',
+            $created,
+            $request->sandi,
+            $created->kelas ?: 'Semua Kelas'
+        );
     }
 
     /**
@@ -870,8 +929,54 @@ class AdminController extends Controller
         }
 
         $created = $modelClass::create($payload);
-        return redirect(url('admin') . '?tab=' . $tab)
+        $redirect = redirect(url('admin') . '?tab=' . $tab)
             ->with('success', "Akun {$roleLabel} \"{$created->nama}\" berhasil ditambahkan!");
+
+        if ($table === 'walis') {
+            return $this->withShareAkun(
+                $redirect,
+                'Wali Kelas',
+                'Portal Wali Kelas',
+                'wali',
+                'admin.wali.generateShare',
+                $created,
+                $request->sandi,
+                $created->kelas
+            );
+        }
+
+        if ($table === 'petugas') {
+            return $this->withShareAkun(
+                $redirect,
+                'Petugas Kelas',
+                'Portal Petugas Kelas',
+                'loginKelas',
+                'admin.petugas.generateShare',
+                $created,
+                $request->sandi,
+                $created->kelas
+            );
+        }
+
+        return $redirect;
+    }
+
+    /**
+     * Lampirkan data akun baru ke session agar modal Bagikan langsung terbuka
+     */
+    private function withShareAkun($redirect, string $role, string $portal, string $loginPath, string $generateRouteName, $created, string $plainPassword, string $kelasDisplay)
+    {
+        return $redirect->with('share_akun', [
+            'id'           => $created->id,
+            'role'         => $role,
+            'portal'       => $portal,
+            'login_url'    => url($loginPath),
+            'generate_url' => route($generateRouteName, $created->id),
+            'nama'         => $created->nama,
+            'kelas'        => $kelasDisplay,
+            'kode'         => $created->kode,
+            'sandi'        => $plainPassword,
+        ]);
     }
 
     /**

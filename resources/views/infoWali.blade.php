@@ -51,7 +51,10 @@
             </h5>
             <small class="text-muted">Nama: <b>{{session()->get('opr')}}</b></small>
         </div>
-        <div class="mt-2 mt-md-0">
+        <div class="mt-2 mt-md-0 d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-outline-primary btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#modalGantiPassword" title="Ganti Kata Sandi">
+                <i class="bi bi-key-fill"></i> <span class="d-none d-sm-inline">Ganti Sandi</span>
+            </button>
             <a href="logoutWali" class="btn btn-outline-danger btn-sm shadow-sm" onclick="return confirm('Yakin ingin log out?')" title="Keluar">
                 <i class="bi bi-box-arrow-right"></i> <span class="d-none d-sm-inline">Keluar</span>
             </a>
@@ -61,6 +64,13 @@
     @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm mb-3" role="alert">
             <i class="bi bi-check-circle-fill me-1"></i> {{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
+    @if(session('error'))
+        <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm mb-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ session('error') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     @endif
@@ -480,5 +490,10 @@
         }
     });
 </script>
+
+@include('partials.change-password-modal', [
+    'action' => route('wali.password.update'),
+    'roleLabel' => 'Wali Kelas',
+])
 
 @endsection

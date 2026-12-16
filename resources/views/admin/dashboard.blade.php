@@ -229,6 +229,18 @@
                             <i class="bi bi-slash-circle me-1"></i> Blokir
                           </a>
                         @endif
+                        <button type="button" class="btn btn-outline-success" title="Bagikan Kode & Sandi"
+                          data-id="{{ $item->id }}"
+                          data-role="Petugas Kelas"
+                          data-portal="Portal Petugas Kelas"
+                          data-login-url="{{ url('loginKelas') }}"
+                          data-nama="{{ $item->nama }}"
+                          data-kelas="{{ $item->kelas }}"
+                          data-kode="{{ $item->kode }}"
+                          data-generate-url="{{ route('admin.petugas.generateShare', $item->id) }}"
+                          onclick="bukaModalBagikanAkun(this)">
+                          <i class="bi bi-share-fill"></i> Bagikan
+                        </button>
                         <button type="button" class="btn btn-outline-primary" title="Edit Akun Petugas"
                           data-mode="edit"
                           data-role="petugas"
@@ -319,6 +331,18 @@
                     <td><code>{{ $w->kode }}</code></td>
                     <td class="text-center">
                       <div class="d-flex flex-column flex-sm-row gap-1 justify-content-center btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-outline-success" title="Bagikan Kode & Sandi"
+                          data-id="{{ $w->id }}"
+                          data-role="Wali Kelas"
+                          data-portal="Portal Wali Kelas"
+                          data-login-url="{{ url('wali') }}"
+                          data-nama="{{ $w->nama }}"
+                          data-kelas="{{ $w->kelas }}"
+                          data-kode="{{ $w->kode }}"
+                          data-generate-url="{{ route('admin.wali.generateShare', $w->id) }}"
+                          onclick="bukaModalBagikanAkun(this)">
+                          <i class="bi bi-share-fill"></i> Bagikan
+                        </button>
                         <button type="button" class="btn btn-outline-primary" title="Edit Akun Wali Kelas"
                           data-mode="edit"
                           data-role="wali"
@@ -422,6 +446,18 @@
                     <td><code>{{ $b->kode }}</code></td>
                     <td class="text-center">
                       <div class="d-flex flex-column flex-sm-row gap-1 justify-content-center btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-outline-success" title="Bagikan Kode & Sandi"
+                          data-id="{{ $b->id }}"
+                          data-role="Guru BK"
+                          data-portal="Portal Guru BK"
+                          data-login-url="{{ url('bk') }}"
+                          data-nama="{{ $b->nama }}"
+                          data-kelas="{{ $b->kelas ?: 'Semua Kelas' }}"
+                          data-kode="{{ $b->kode }}"
+                          data-generate-url="{{ route('admin.bk.generateShare', $b->id) }}"
+                          onclick="bukaModalBagikanAkun(this)">
+                          <i class="bi bi-share-fill"></i> Bagikan
+                        </button>
                         <button type="button" class="btn btn-outline-primary" title="Edit Akun Guru BK"
                           data-mode="edit"
                           data-url="{{ route('admin.bk.update', $b->id) }}"
@@ -1282,6 +1318,50 @@
   </div>
 </div>
 
+<!-- Modal Bagikan Kode & Sandi Akun Pengguna -->
+<div class="modal fade" id="modalBagikanAkun" tabindex="-1" aria-labelledby="modalBagikanAkunLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header bg-light">
+        <h5 class="modal-title fw-bold" id="modalBagikanAkunLabel">
+          <i class="bi bi-share-fill text-success me-2"></i>Bagikan Akun <span id="share_akun_role">Pengguna</span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="p-3 rounded-3 bg-light border mb-3 small">
+          <div class="fw-bold text-dark" id="share_akun_nama">-</div>
+          <div class="text-muted">Kelas: <span id="share_akun_kelas" class="fw-semibold">-</span> &bull; Kode: <code id="share_akun_kode">-</code></div>
+        </div>
+
+        <div class="mb-3">
+          <label for="share_akun_sandi" class="form-label fw-semibold small">Kata Sandi untuk Dibagikan</label>
+          <div class="input-group">
+            <input type="text" id="share_akun_sandi" class="form-control" placeholder="Ketik sandi atau klik Buat Sandi Baru">
+            <button type="button" id="btnGenerateSandiAkun" class="btn btn-outline-primary">
+              <i class="bi bi-arrow-repeat"></i> Buat Sandi Baru
+            </button>
+          </div>
+          <div class="form-text">Sandi lama terenkripsi; klik <strong>Buat Sandi Baru</strong> untuk mereset dan langsung menyiapkan pesan.</div>
+        </div>
+
+        <div class="mb-2">
+          <label for="share_akun_pesan" class="form-label fw-semibold small">Pesan Siap Kirim</label>
+          <textarea id="share_akun_pesan" class="form-control small" rows="6" readonly></textarea>
+        </div>
+      </div>
+      <div class="modal-footer bg-light flex-nowrap gap-2">
+        <button type="button" id="btnSalinPesanAkun" class="btn btn-light flex-fill">
+          <i class="bi bi-clipboard-check"></i> Salin Pesan
+        </button>
+        <a id="btnWaAkun" href="#" target="_blank" class="btn btn-success flex-fill">
+          <i class="bi bi-whatsapp"></i> Kirim WhatsApp
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Modal Tambah / Edit Akun Pengguna (Petugas Kelas / Wali Kelas) -->
 <div class="modal fade" id="modalKelolaPengguna" tabindex="-1" aria-labelledby="modalKelolaPenggunaLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
@@ -1488,6 +1568,113 @@ function bukaModalBk(el) {
   const modal = new bootstrap.Modal(document.getElementById('modalKelolaBk'));
   modal.show();
 }
+
+let activeShareAkun = { id: null, role: '', portal: '', loginUrl: '', nama: '', kelas: '', kode: '', generateUrl: '' };
+
+function updateShareAkunMessage() {
+  const sandi = document.getElementById('share_akun_sandi').value.trim();
+  const pesan =
+    "Assalamu'alaikum Wr. Wb.\n" +
+    "Berikut akun " + activeShareAkun.portal + " Anda:\n\n" +
+    "Nama: " + activeShareAkun.nama + "\n" +
+    "Kelas: " + activeShareAkun.kelas + "\n" +
+    "Link Login: " + activeShareAkun.loginUrl + "\n" +
+    "Kode Pengguna: " + activeShareAkun.kode + "\n" +
+    "Kata Sandi: " + (sandi || "[Belum diisi - klik Buat Sandi Baru]") + "\n\n" +
+    "Silakan segera login dan jaga kerahasiaan akun Anda.";
+
+  document.getElementById('share_akun_pesan').value = pesan;
+  document.getElementById('btnWaAkun').href = "https://wa.me/?text=" + encodeURIComponent(pesan);
+}
+
+function bukaModalBagikanAkun(el, prefilledSandi = '') {
+  activeShareAkun = {
+    id: el.getAttribute('data-id'),
+    role: el.getAttribute('data-role') || 'Pengguna',
+    portal: el.getAttribute('data-portal') || 'Portal Pengguna',
+    loginUrl: el.getAttribute('data-login-url') || '',
+    nama: el.getAttribute('data-nama') || '',
+    kelas: el.getAttribute('data-kelas') || '',
+    kode: el.getAttribute('data-kode') || '',
+    generateUrl: el.getAttribute('data-generate-url') || ''
+  };
+
+  document.getElementById('share_akun_role').textContent = activeShareAkun.role;
+  document.getElementById('share_akun_nama').textContent = activeShareAkun.nama;
+  document.getElementById('share_akun_kelas').textContent = activeShareAkun.kelas;
+  document.getElementById('share_akun_kode').textContent = activeShareAkun.kode;
+  document.getElementById('share_akun_sandi').value = prefilledSandi;
+  updateShareAkunMessage();
+
+  const modal = new bootstrap.Modal(document.getElementById('modalBagikanAkun'));
+  modal.show();
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  const sandiInput = document.getElementById('share_akun_sandi');
+  if (sandiInput) {
+    sandiInput.addEventListener('input', updateShareAkunMessage);
+  }
+
+  const genBtn = document.getElementById('btnGenerateSandiAkun');
+  if (genBtn) {
+    genBtn.addEventListener('click', async function () {
+      if (!activeShareAkun.generateUrl) return;
+      genBtn.disabled = true;
+      try {
+        const res = await fetch(activeShareAkun.generateUrl, {
+          method: 'POST',
+          headers: {
+            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            'Accept': 'application/json'
+          }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.login_url) {
+            activeShareAkun.loginUrl = data.login_url;
+          }
+          if (data.sandi) {
+            document.getElementById('share_akun_sandi').value = data.sandi;
+            updateShareAkunMessage();
+          }
+        }
+      } finally {
+        genBtn.disabled = false;
+      }
+    });
+  }
+
+  const copyBtn = document.getElementById('btnSalinPesanAkun');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', async function () {
+      const text = document.getElementById('share_akun_pesan').value;
+      await navigator.clipboard.writeText(text);
+      const originalHtml = copyBtn.innerHTML;
+      copyBtn.innerHTML = '<i class="bi bi-check2-all"></i> Tersalin!';
+      setTimeout(() => { copyBtn.innerHTML = originalHtml; }, 1800);
+    });
+  }
+
+  @if(session('share_akun'))
+    @php $sa = session('share_akun'); @endphp
+    bukaModalBagikanAkun({
+      getAttribute: function (attr) {
+        const map = {
+          'data-id': "{{ $sa['id'] }}",
+          'data-role': @json($sa['role']),
+          'data-portal': @json($sa['portal']),
+          'data-login-url': @json($sa['login_url']),
+          'data-nama': @json($sa['nama']),
+          'data-kelas': @json($sa['kelas']),
+          'data-kode': @json($sa['kode']),
+          'data-generate-url': @json($sa['generate_url'])
+        };
+        return map[attr] || '';
+      }
+    }, @json($sa['sandi']));
+  @endif
+});
 
 // Aktifkan tab otomatis jika ada query param ?tab=... atau hash
 document.addEventListener('DOMContentLoaded', function() {

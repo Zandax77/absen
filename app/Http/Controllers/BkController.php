@@ -8,6 +8,7 @@ use App\Models\Siswa;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
 
 class BkController extends Controller
 {
@@ -280,5 +281,46 @@ class BkController extends Controller
         $tgl = $request->query('tgl');
         $redirectUrl = $tgl ? 'infoBk?tgl=' . urlencode($tgl) : 'infoBk';
         return redirect($redirectUrl)->with('success', 'Data ketidakhadiran siswa berhasil dihapus.');
+    }
+
+    /**
+     * Ubah kata sandi akun Guru BK yang sedang login
+     */
+    public function updatePassword(Request $request)
+    {
+        $bkId = $request->session()->get('bk_id');
+        $bk = $bkId ? Bk::find($bkId) : null;
+        if (!$bk) {
+            $request->session()->forget(['bk_id', 'bk_nama', 'bk_kode']);
+            return redirect('bk');
+        }
+
+        $validator = Validator::make($request->all(), [
+            'current_password' => 'required|string',
+            'new_password'     => 'required|string|min:6|confirmed',
+        ], [
+            'current_password.required' => 'Kata sandi saat ini wajib diisi.',
+            'new_password.required'     => 'Kata sandi baru wajib diisi.',
+            'new_password.min'          => 'Kata sandi baru minimal terdiri dari 6 karakter.',
+            'new_password.confirmed'    => 'Konfirmasi kata sandi baru tidak cocok.',
+        ]);
+
+        if ($validator->fails()) {
+            return back()
+                ->withErrors($validator)
+                ->with('open_password_modal', true);
+        }
+
+        if (!Hash::check((string) $request->current_password, $bk->sandi)) {
+            return back()
+                ->with('password_error', 'Kata sandi saat ini tidak sesuai!')
+                ->with('open_password_modal', true);
+        }
+
+        $bk->update([
+            'sandi' => Hash::make($request->new_password),
+        ]);
+
+        return back()->with('success', 'Kata sandi Guru BK berhasil diubah!');
     }
 }
