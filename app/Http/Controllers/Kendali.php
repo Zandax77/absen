@@ -8,6 +8,7 @@ use App\Models\Petugas;
 use App\Models\Absen;
 use App\Models\Wali;
 use App\Models\Bk;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 
@@ -56,7 +57,38 @@ class Kendali extends Controller
         return view('regPetugasKelas',['kelas'=>$data]);
     }
 
+    public function cekKodeAkun(Request $request){
+        $type = $request->query('type', 'petugas');
+        $kode = trim((string) $request->query('kode', ''));
+
+        if ($kode === '') {
+            return response()->json(['available' => true, 'message' => '']);
+        }
+
+        $exists = $type === 'wali'
+            ? Wali::where('kode', $kode)->exists()
+            : Petugas::where('kode', $kode)->exists();
+
+        return response()->json([
+            'available' => !$exists,
+            'message' => $exists
+                ? 'Kode "' . $kode . '" sudah digunakan. Silakan ganti dengan kode lain.'
+                : 'Kode tersedia.',
+        ]);
+    }
+
     public function simpanPetugasKelas(Request $request){
+        $request->merge(['kode' => trim((string) $request->kode)]);
+        $request->validate([
+            'nama'  => 'required|string|max:255',
+            'kelas' => 'required|string|max:100',
+            'kode'  => 'required|string|max:100|unique:petugas,kode',
+            'sandi' => 'required|string|min:1',
+        ], [
+            'kode.unique' => 'Kode pengguna "' . $request->kode . '" sudah terdaftar. Silakan ganti dengan kode lain.',
+            'kode.required' => 'Kode pengguna wajib diisi.',
+        ]);
+
         $nama = $request->nama;
         $kelas = $request->kelas;
         $kode = $request->kode;
@@ -72,26 +104,23 @@ class Kendali extends Controller
         return view('hasilRegPetugasKelas');
     }
 
-	public function operator(){
-    	$data = Petugas::all();
-    	return view('operator',['data'=>$data]);
+    public function operator(){
+        return redirect(url('admin') . '?tab=petugas');
     }
 
-	public function setujuiUser($kode){
-        $x = 'disetujui';
-        Petugas::where('kode',$kode)->update(['status'=>$x]);
-        return redirect('operator');
+    public function setujuiUser($kode){
+        Petugas::where('kode', $kode)->update(['status' => 'disetujui']);
+        return redirect(url('admin') . '?tab=petugas')->with('success', 'Akun petugas berhasil disetujui!');
     }
 
     public function blokirUser($kode){
-        $x = 'menunggu';
-        Petugas::where('kode',$kode)->update(['status'=>$x]);
-        return redirect('operator');
+        Petugas::where('kode', $kode)->update(['status' => 'menunggu']);
+        return redirect(url('admin') . '?tab=petugas')->with('success', 'Akun petugas berhasil ditangguhkan!');
     }
 
     public function hapusUser($kode){
-        Petugas::where('kode',$kode)->delete();
-        return redirect('operator');
+        Petugas::where('kode', $kode)->delete();
+        return redirect(url('admin') . '?tab=petugas')->with('success', 'Akun petugas berhasil dihapus!');
     }
 
 
@@ -183,25 +212,36 @@ class Kendali extends Controller
     }
 
     public function prosesLoginWali(Request $request){
-        $user = $request->kode;
-        $pass = $request->sandi;
+        $user = (string) $request->kode;
+        $pass = (string) $request->sandi;
 
-        // Removed insecure md5 echo
-        // $user and $pass will be verified using Hash::check
-
-
-        $data = Wali::where('kode',md5($user))->where('sandi',md5($pass))->count();
-        if($data>0){
-            $data = Wali::where('kode',md5($user))->where('sandi',md5($pass))->get();
-                $petugas = $data[0]->nama;
-                $kelas = $data[0]->kelas;
-                $request->session()->put('opr',$petugas);
-                $request->session()->put('kelas',$kelas);
-                return redirect('infoWali');
-        }
-        else{
+        if ($user === '' || $pass === '') {
             return view('gagalLoginWali');
         }
+
+        // Support both plaintext kode (imported/new) and legacy md5(kode), plus Hash::check and legacy md5(sandi)
+        $candidates = Wali::whereIn('kode', [$user, md5($user)])->get();
+        $matchedWali = null;
+
+        foreach ($candidates as $wali) {
+            if (Hash::check($pass, $wali->sandi) || hash_equals((string) $wali->sandi, md5($pass))) {
+                $matchedWali = $wali;
+                break;
+            }
+        }
+
+        if ($matchedWali) {
+            if (Hash::needsRehash($matchedWali->sandi)) {
+                $matchedWali->sandi = Hash::make($pass);
+                $matchedWali->save();
+            }
+
+            $request->session()->put('opr', $matchedWali->nama);
+            $request->session()->put('kelas', $matchedWali->kelas);
+            return redirect('infoWali');
+        }
+
+        return view('gagalLoginWali');
     }
 
     public function logoutWali(Request $request){
@@ -215,10 +255,21 @@ class Kendali extends Controller
     }
 
     public function simpanWali(Request $request){
+        $request->merge(['kode' => trim((string) $request->kode)]);
+        $request->validate([
+            'nama'  => 'required|string|max:255',
+            'kelas' => 'required|string|max:100',
+            'kode'  => 'required|string|max:100|unique:walis,kode',
+            'sandi' => 'required|string|min:1',
+        ], [
+            'kode.unique' => 'Kode pengguna "' . $request->kode . '" sudah terdaftar. Silakan ganti dengan kode lain.',
+            'kode.required' => 'Kode pengguna wajib diisi.',
+        ]);
+
         $nama = $request->nama;
         $kelas = $request->kelas;
-        $kode = md5($request->kode);
-        $sandi = md5($request->sandi);
+        $kode = $request->kode;
+        $sandi = Hash::make($request->sandi);
 
         Wali::create([
             'kode'=>$kode,
@@ -229,9 +280,8 @@ class Kendali extends Controller
         return view('hasilRegWali');
     }
 
-	public function dataWali(){
-        $data = Wali::all();
-        return view('dataWali',['data'=>$data]);
+    public function dataWali(){
+        return redirect(url('admin') . '?tab=wali');
     }
 
     public function infoWali(Request $request){
@@ -244,13 +294,65 @@ class Kendali extends Controller
             ->get();
 
         $siswa = Siswa::where('kelas',$kelas)->get();
+
+        $defaultAwal = date('Y-m-01');
+        $defaultAkhir = date('Y-m-d');
+        $awalInput = $request->query('awal', $defaultAwal);
+        $akhirInput = $request->query('akhir', $defaultAkhir);
+
+        $validDate = static function ($value) {
+            $d = \DateTime::createFromFormat('Y-m-d', (string) $value);
+            return $d && $d->format('Y-m-d') === $value;
+        };
+
+        $awal = $validDate($awalInput) ? $awalInput : $defaultAwal;
+        $akhir = $validDate($akhirInput) ? $akhirInput : $defaultAkhir;
+        if ($awal > $akhir) {
+            [$awal, $akhir] = [$akhir, $awal];
+        }
+
+        $rekapKelas = Siswa::where('siswas.kelas', $kelas)
+            ->leftJoin('absens', function ($join) use ($awal, $akhir, $kelas) {
+                $join->on('siswas.nis', '=', 'absens.nis')
+                    ->where('absens.kelas', '=', $kelas)
+                    ->whereBetween(DB::raw('DATE(absens.created_at)'), [$awal, $akhir]);
+            })
+            ->select(
+                'siswas.nis',
+                'siswas.nama',
+                DB::raw("COALESCE(SUM(CASE WHEN absens.ket = 'S' THEN 1 ELSE 0 END), 0) as total_s"),
+                DB::raw("COALESCE(SUM(CASE WHEN absens.ket = 'I' THEN 1 ELSE 0 END), 0) as total_i"),
+                DB::raw("COALESCE(SUM(CASE WHEN absens.ket = 'A' THEN 1 ELSE 0 END), 0) as total_a")
+            )
+            ->groupBy('siswas.nis', 'siswas.nama')
+            ->orderBy('siswas.nama', 'asc')
+            ->get();
+
+        $trenHarian = Absen::where('kelas', $kelas)
+            ->whereBetween(DB::raw('DATE(created_at)'), [$awal, $akhir])
+            ->select(
+                DB::raw('DATE(created_at) as tanggal'),
+                DB::raw("COALESCE(SUM(CASE WHEN ket = 'S' THEN 1 ELSE 0 END), 0) as total_s"),
+                DB::raw("COALESCE(SUM(CASE WHEN ket = 'I' THEN 1 ELSE 0 END), 0) as total_i"),
+                DB::raw("COALESCE(SUM(CASE WHEN ket = 'A' THEN 1 ELSE 0 END), 0) as total_a")
+            )
+            ->groupBy(DB::raw('DATE(created_at)'))
+            ->orderBy('tanggal', 'asc')
+            ->get();
         
         if($request->session('opr')==""){
             return redirect('wali');
          }
         else{
             //return redirect('absenKelas');
-            return view('infoWali',['absen'=>$data,'data'=>$siswa]);
+            return view('infoWali', [
+                'absen' => $data,
+                'data' => $siswa,
+                'rekapKelas' => $rekapKelas,
+                'trenHarian' => $trenHarian,
+                'awal' => $awal,
+                'akhir' => $akhir,
+            ]);
         }
 
         

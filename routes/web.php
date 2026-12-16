@@ -15,6 +15,7 @@ Route::get('loginKelas', [Kendali::class, 'loginKelas']);
 Route::post('prosesLoginKelas', [Kendali::class, 'prosesLoginKelas']);
 Route::get('regPetugasKelas', [Kendali::class, 'regPetugasKelas']);
 Route::post('simpanPetugasKelas', [Kendali::class, 'simpanPetugasKelas']);
+Route::get('cek-kode-akun', [Kendali::class, 'cekKodeAkun']);
 Route::get('absenKelas', [Kendali::class, 'absenKelas']);
 Route::post('simpanAbsenKelas', [Kendali::class, 'simpanAbsenKelas']);
 
@@ -24,7 +25,6 @@ Route::post('prosesLoginWali', [Kendali::class, 'prosesLoginWali']);
 Route::get('logoutWali', [Kendali::class, 'logoutWali']);
 Route::get('regWaliKelas', [Kendali::class, 'regWali']);
 Route::post('simpanWali', [Kendali::class, 'simpanWali']);
-Route::get('dataWali', [Kendali::class, 'dataWali']);
 Route::get('infoWali', [Kendali::class, 'infoWali']);
 Route::post('simpanAbsenKelasWali', [Kendali::class, 'simpanAbsenKelasWali']);
 Route::get('hapusAbsen/{id}', [Kendali::class, 'hapusAbsen']);
@@ -47,11 +47,19 @@ Route::middleware(['admin'])->group(function () {
     Route::get('admin', [AdminController::class, 'dashboard'])->name('admin.dashboard');
     Route::get('admin/dashboard', [AdminController::class, 'dashboard']);
 
-    // Persetujuan & Manajemen Petugas Kelas
+    // Persetujuan & Manajemen Petugas Kelas (diarahkan ke Dashboard)
     Route::get('operator', [Kendali::class, 'operator'])->name('admin.operator');
+    Route::get('dataWali', [Kendali::class, 'dataWali'])->name('admin.dataWali');
     Route::get('setujui/{kode}', [Kendali::class, 'setujuiUser']);
     Route::get('blokir/{kode}', [Kendali::class, 'blokirUser']);
     Route::get('hapus/{kode}', [Kendali::class, 'hapusUser']);
+
+    // Manajemen Akun Petugas Kelas & Wali Kelas (CRUD di Dashboard)
+    Route::post('admin/petugas', [AdminController::class, 'storePetugas'])->name('admin.petugas.store');
+    Route::post('admin/petugas/{id}/update', [AdminController::class, 'updatePetugas'])->name('admin.petugas.update');
+    Route::post('admin/wali', [AdminController::class, 'storeWali'])->name('admin.wali.store');
+    Route::post('admin/wali/{id}/update', [AdminController::class, 'updateWali'])->name('admin.wali.update');
+    Route::get('admin/wali/{id}/delete', [AdminController::class, 'destroyWali'])->name('admin.wali.destroy');
 
     // Manajemen Siswa (CRUD)
     Route::post('admin/siswa', [AdminController::class, 'storeSiswa'])->name('admin.siswa.store');
@@ -60,12 +68,17 @@ Route::middleware(['admin'])->group(function () {
     Route::post('admin/siswa/delete-all', [AdminController::class, 'destroyAllSiswa'])->name('admin.siswa.destroyAll');
 
     // Import Data & Unduh Template (Excel & CSV)
-    Route::post('admin/wali/import', [AdminController::class, 'importWali']);
-    Route::post('admin/siswa/import', [AdminController::class, 'importSiswa']);
+    Route::post('admin/wali/import', [AdminController::class, 'importWali'])->name('admin.wali.import');
+    Route::post('admin/siswa/import', [AdminController::class, 'importSiswa'])->name('admin.siswa.import');
     Route::get('admin/template/siswa/xlsx', [AdminController::class, 'downloadTemplateSiswaXlsx'])->name('admin.template.siswa.xlsx');
     Route::get('admin/template/wali/xlsx', [AdminController::class, 'downloadTemplateWaliXlsx'])->name('admin.template.wali.xlsx');
     Route::get('admin/template/siswa', [AdminController::class, 'downloadTemplateSiswa'])->name('admin.template.siswa');
     Route::get('admin/template/wali', [AdminController::class, 'downloadTemplateWali'])->name('admin.template.wali');
     // Pengaturan Nama & Logo Sekolah
     Route::post('admin/settings', [AdminController::class, 'updateSettings'])->name('admin.settings.update');
+
+    // Ubah Password Admin & Reset Password Pengguna
+    Route::post('admin/password', [AdminController::class, 'updatePassword'])->name('admin.password.update');
+    Route::post('admin/petugas/{id}/reset-password', [AdminController::class, 'resetPetugasPassword'])->name('admin.petugas.resetPassword');
+    Route::post('admin/wali/{id}/reset-password', [AdminController::class, 'resetWaliPassword'])->name('admin.wali.resetPassword');
 });

@@ -119,12 +119,174 @@
         </div>
     </div>
 
-    <!-- Section Iframe Rekap -->
-    <div class="iframe-container mt-3">
-        <div class="iframe-header">
-            <i class="bi bi-graph-up"></i> Rekapitulasi Absensi Keseluruhan
+    <!-- Section Rekapitulasi Khusus Kelas -->
+    <div class="card card-custom mt-4 overflow-hidden">
+        <div class="iframe-header d-flex justify-content-between align-items-center flex-wrap gap-2 py-3 px-3 px-sm-4">
+            <div>
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-graph-up"></i>
+                    <span>Rekapitulasi Absensi Kelas {{ session()->get('kelas') }}</span>
+                </div>
+                <small class="fw-normal opacity-75">
+                    Periode: {{ date('d/m/Y', strtotime($awal)) }} - {{ date('d/m/Y', strtotime($akhir)) }}
+                </small>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url('rekapAbsen/histori') }}?kelas={{ urlencode(session()->get('kelas')) }}&awal={{ $awal }}&akhir={{ $akhir }}"
+                   target="_blank"
+                   class="btn btn-outline-light btn-sm">
+                    <i class="bi bi-clock-history"></i> Histori Kelas
+                </a>
+                <a href="{{ url('rekapAbsen/cetak.php') }}?kelas={{ urlencode(session()->get('kelas')) }}&awal={{ $awal }}&akhir={{ $akhir }}"
+                   target="_blank"
+                   class="btn btn-light btn-sm text-primary fw-semibold">
+                    <i class="bi bi-printer"></i> Cetak Laporan
+                </a>
+            </div>
         </div>
-        <iframe src="{{ url('rekapAbsen') }}" frameborder="0" width="100%" style="height: clamp(300px, 50vw, 600px); min-height: 300px;"></iframe>
+
+        <div class="card-body p-3 p-sm-4">
+            <form action="{{ url('infoWali') }}" method="GET" class="row g-2 align-items-end mb-4">
+                <div class="col-6 col-md-4 col-lg-3">
+                    <label for="awal" class="form-label small fw-semibold text-muted mb-1">Dari Tanggal</label>
+                    <input type="date" id="awal" name="awal" value="{{ $awal }}" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-6 col-md-4 col-lg-3">
+                    <label for="akhir" class="form-label small fw-semibold text-muted mb-1">Sampai Tanggal</label>
+                    <input type="date" id="akhir" name="akhir" value="{{ $akhir }}" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-12 col-md-4 col-lg-auto d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm px-3">
+                        <i class="bi bi-funnel"></i> Filter
+                    </button>
+                    <a href="{{ url('infoWali') }}" class="btn btn-outline-secondary btn-sm px-3">
+                        Reset
+                    </a>
+                </div>
+            </form>
+
+            <div class="row g-3 mb-4">
+                <div class="col-4">
+                    <div class="p-3 rounded-3 border bg-light text-center">
+                        <div class="small text-muted fw-semibold text-uppercase">Sakit</div>
+                        <div class="fs-4 fw-bold text-warning">{{ $rekapKelas->sum('total_s') }}</div>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="p-3 rounded-3 border bg-light text-center">
+                        <div class="small text-muted fw-semibold text-uppercase">Izin</div>
+                        <div class="fs-4 fw-bold text-info">{{ $rekapKelas->sum('total_i') }}</div>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="p-3 rounded-3 border bg-light text-center">
+                        <div class="small text-muted fw-semibold text-uppercase">Alpha</div>
+                        <div class="fs-4 fw-bold text-danger">{{ $rekapKelas->sum('total_a') }}</div>
+                    </div>
+                </div>
+            </div>
+
+            @php
+                $sumSakit = (int) $rekapKelas->sum('total_s');
+                $sumIzin = (int) $rekapKelas->sum('total_i');
+                $sumAlpha = (int) $rekapKelas->sum('total_a');
+                $totalAbsenPeriode = $sumSakit + $sumIzin + $sumAlpha;
+            @endphp
+
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-lg-5">
+                    <div class="p-3 rounded-3 border bg-white h-100 d-flex flex-column">
+                        <h6 class="fw-bold text-muted small text-uppercase mb-3">
+                            <i class="bi bi-pie-chart me-1"></i> Proporsi Ketidakhadiran
+                        </h6>
+                        @if ($totalAbsenPeriode > 0)
+                            <div class="position-relative flex-grow-1" style="min-height: 220px;">
+                                <canvas id="chartProporsiKelas"></canvas>
+                            </div>
+                        @else
+                            <div class="text-center text-muted py-5 my-auto">
+                                <i class="bi bi-pie-chart fs-2 d-block mb-2 opacity-50"></i>
+                                <small>Belum ada ketidakhadiran pada periode ini</small>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+                <div class="col-12 col-lg-7">
+                    <div class="p-3 rounded-3 border bg-white h-100 d-flex flex-column">
+                        <h6 class="fw-bold text-muted small text-uppercase mb-3">
+                            <i class="bi bi-bar-chart me-1"></i> Tren Ketidakhadiran Harian
+                        </h6>
+                        @if ($trenHarian->count() > 0)
+                            <div class="position-relative flex-grow-1" style="min-height: 220px;">
+                                <canvas id="chartTrenKelas"></canvas>
+                            </div>
+                        @else
+                            <div class="text-center text-muted py-5 my-auto">
+                                <i class="bi bi-bar-chart fs-2 d-block mb-2 opacity-50"></i>
+                                <small>Belum ada data harian pada periode ini</small>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th width="5%">No</th>
+                            <th>Nama Siswa</th>
+                            <th class="text-center" width="12%">Sakit</th>
+                            <th class="text-center" width="12%">Izin</th>
+                            <th class="text-center" width="12%">Alpha</th>
+                            <th class="text-center" width="12%">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($rekapKelas as $idx => $rekap)
+                            @php
+                                $totalRow = (int) $rekap->total_s + (int) $rekap->total_i + (int) $rekap->total_a;
+                            @endphp
+                            <tr>
+                                <td>{{ $idx + 1 }}</td>
+                                <td>
+                                    <div class="fw-semibold">{{ $rekap->nama }}</div>
+                                    <small class="text-muted">{{ $rekap->nis }}</small>
+                                </td>
+                                <td class="text-center">
+                                    @if ($rekap->total_s > 0)
+                                        <span class="badge bg-warning text-dark">{{ $rekap->total_s }}</span>
+                                    @else
+                                        <span class="text-muted">0</span>
+                                    @endif
+                                </td>
+                                <td class="text-center">
+                                    @if ($rekap->total_i > 0)
+                                        <span class="badge bg-info text-dark">{{ $rekap->total_i }}</span>
+                                    @else
+                                        <span class="text-muted">0</span>
+                                    @endif
+                                </td>
+                                <td class="text-center">
+                                    @if ($rekap->total_a > 0)
+                                        <span class="badge bg-danger">{{ $rekap->total_a }}</span>
+                                    @else
+                                        <span class="text-muted">0</span>
+                                    @endif
+                                </td>
+                                <td class="text-center fw-bold">{{ $totalRow }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-muted">
+                                    Belum ada data siswa untuk kelas {{ session()->get('kelas') }}.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -136,18 +298,15 @@
                 <h5 class="modal-title fw-bold" id="absenLabel">Tambah Siswa Tidak Hadir</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form action="simpanAbsenKelasWali" method="POST">
+            <form action="simpanAbsenKelasWali" method="POST" novalidate>
                 @csrf
                 <div class="modal-body p-4">
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Pilih Nama Siswa</label>
-                        <select name="nis" class="form-select form-select-lg" required>
-                            <option value="" selected disabled>-- Pilih Siswa --</option>
-                            @foreach ($data as $isi)
-                                <option value="{{$isi['nis']}}">{{$isi['nama']}}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                    @include('partials.student-search', [
+                        'students' => $data,
+                        'label' => 'Cari Nama Siswa',
+                        'labelClass' => 'form-label fw-bold',
+                        'wrapperClass' => 'mb-3',
+                    ])
 
                     <input type="hidden" name="tgl" value="{{date('d/m/Y')}}">
                     <input type="hidden" name="kelas" value="{{session()->get('kelas')}}">
@@ -174,5 +333,75 @@
         </div>
     </div>
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const proporsiEl = document.getElementById('chartProporsiKelas');
+        if (proporsiEl) {
+            new Chart(proporsiEl, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Sakit', 'Izin', 'Alpha'],
+                    datasets: [{
+                        data: [{{ $sumSakit }}, {{ $sumIzin }}, {{ $sumAlpha }}],
+                        backgroundColor: ['#f59e0b', '#0dcaf0', '#dc3545'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { usePointStyle: true, padding: 14 }
+                        }
+                    }
+                }
+            });
+        }
+
+        const trenEl = document.getElementById('chartTrenKelas');
+        if (trenEl) {
+            const labels = @json($trenHarian->map(fn($row) => date('d M', strtotime($row->tanggal)))->values());
+            const dataSakit = @json($trenHarian->pluck('total_s')->map(fn($v) => (int) $v)->values());
+            const dataIzin = @json($trenHarian->pluck('total_i')->map(fn($v) => (int) $v)->values());
+            const dataAlpha = @json($trenHarian->pluck('total_a')->map(fn($v) => (int) $v)->values());
+
+            new Chart(trenEl, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Sakit', data: dataSakit, backgroundColor: '#f59e0b', borderRadius: 4 },
+                        { label: 'Izin', data: dataIzin, backgroundColor: '#0dcaf0', borderRadius: 4 },
+                        { label: 'Alpha', data: dataAlpha, backgroundColor: '#dc3545', borderRadius: 4 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { stacked: true, grid: { display: false } },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            ticks: { precision: 0 }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { usePointStyle: true, padding: 14 }
+                        }
+                    }
+                }
+            });
+        }
+    });
+</script>
 
 @endsection

@@ -10,6 +10,7 @@
     <!-- Bootstrap 5 & Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    @include('partials.pwa-head')
     
     <style>
         body { 
@@ -88,6 +89,7 @@
             .table th, .table td { padding: 0.45rem 0.4rem; }
         }
     </style>
+    @include('partials.ios-liquid-glass')
 </head>
 <body>
 
@@ -174,18 +176,13 @@
                     <h5 class="modal-title fw-bold">Input Ketidakhadiran</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <form action="simpanAbsenKelas" method="POST">
+                <form action="simpanAbsenKelas" method="POST" id="formAbsenKelas" novalidate>
                     @csrf
                     <div class="modal-body py-4">
-                        <div class="mb-4">
-                            <label class="form-label fw-semibold small text-muted text-uppercase">Pilih Nama Siswa</label>
-                            <select name="nis" class="form-select form-select-lg border-light-subtle" required style="font-size: 1rem;">
-                                <option value="" selected disabled>Cari nama siswa...</option>
-                                @foreach ($data as $isi)
-                                    <option value="{{$isi['nis']}}">{{$isi['nama']}}</option>
-                                @endforeach
-                            </select>
-                        </div>
+                        @include('partials.student-search', [
+                            'students' => $data,
+                            'label' => 'Cari Nama Siswa',
+                        ])
                         
                         <input type="hidden" name="tgl" value="{{date('d/m/Y')}}">
                         <input type="hidden" name="kelas" value="{{session()->get('kelas')}}">
@@ -214,5 +211,6 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
+    @include('partials.pwa-register')
 </body>
 </html>

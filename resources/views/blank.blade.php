@@ -28,6 +28,7 @@
 
   <!-- Template Main CSS File -->
   <link href="{{asset('NiceAdmin/assets/css/style.css')}}" rel="stylesheet">
+  @include('partials.pwa-head')
 
   <!-- Mobile Responsive Custom CSS -->
   <style>
@@ -179,6 +180,7 @@
       .stat-number { font-size: 1.5rem; }
     }
   </style>
+  @include('partials.ios-liquid-glass')
 
   <!-- =======================================================
   * Template Name: NiceAdmin - v2.5.0
@@ -208,6 +210,7 @@
   <!-- Template Main JS File -->
   <script src="{{asset('NiceAdmin/assets/js/main.js')}}"></script>
     </div>
+    @include('partials.pwa-register')
 
 </body>
 

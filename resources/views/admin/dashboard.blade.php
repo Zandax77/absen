@@ -17,6 +17,9 @@
       <a href="{{ url('rekapAbsen') }}" target="_blank" class="btn btn-outline-primary btn-sm">
         <i class="bi bi-graph-up me-1"></i> Rekap Realtime
       </a>
+      <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#modalUbahPasswordAdmin">
+        <i class="bi bi-key-fill me-1"></i> Ubah Password
+      </button>
       <a href="{{ route('admin.logout') }}" class="btn btn-danger btn-sm" onclick="return confirm('Apakah Anda yakin ingin keluar?')">
         <i class="bi bi-box-arrow-right me-1"></i> Logout
       </a>
@@ -138,7 +141,7 @@
     </li>
     <li class="nav-item" role="presentation">
       <button class="nav-link fw-semibold" id="import-tab" data-bs-toggle="tab" data-bs-target="#tab-import" type="button" role="tab">
-        <i class="bi bi-file-earmark-excel me-1"></i> Import Excel / CSV
+        <i class="bi bi-file-earmark-excel me-1"></i> Import Data Siswa
       </button>
     </li>
     <li class="nav-item" role="presentation">
@@ -160,9 +163,18 @@
     <!-- Tab 1: Petugas Kelas -->
     <div class="tab-pane fade show active" id="tab-petugas" role="tabpanel">
       <div class="card shadow-sm border-0">
-        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-          <h5 class="fw-bold mb-0 text-dark">Daftar Akun Petugas Absensi Siswa</h5>
-          <span class="text-muted small">Status pendaftaran petugas kelas</span>
+        <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            <h5 class="fw-bold mb-0 text-dark">Daftar Akun Petugas Absensi Siswa</h5>
+            <small class="text-muted">Kelola pendaftaran, persetujuan, edit, dan reset password petugas langsung di dashboard</small>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm fw-semibold shadow-sm"
+            data-mode="create"
+            data-role="petugas"
+            data-url="{{ route('admin.petugas.store') }}"
+            onclick="bukaModalPengguna(this)">
+            <i class="bi bi-person-plus-fill me-1"></i> Tambah Petugas
+          </button>
         </div>
         <div class="card-body p-0">
           <div class="table-responsive">
@@ -174,7 +186,7 @@
                   <th>Kelas</th>
                   <th>Kode Pengguna</th>
                   <th class="text-center">Status</th>
-                  <th class="text-center" width="220">Aksi Persetujuan</th>
+                  <th class="text-center" width="320">Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -206,6 +218,26 @@
                             <i class="bi bi-slash-circle me-1"></i> Blokir
                           </a>
                         @endif
+                        <button type="button" class="btn btn-outline-primary" title="Edit Akun Petugas"
+                          data-mode="edit"
+                          data-role="petugas"
+                          data-url="{{ route('admin.petugas.update', $item->id) }}"
+                          data-nama="{{ $item->nama }}"
+                          data-kelas="{{ $item->kelas }}"
+                          data-kode="{{ $item->kode }}"
+                          data-status="{{ $item->status }}"
+                          onclick="bukaModalPengguna(this)">
+                          <i class="bi bi-pencil-square me-1"></i> Edit
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" title="Reset Password Petugas"
+                          data-url="{{ route('admin.petugas.resetPassword', $item->id) }}"
+                          data-nama="{{ $item->nama }}"
+                          data-role="Petugas Kelas"
+                          data-kelas="{{ $item->kelas }}"
+                          data-kode="{{ $item->kode }}"
+                          onclick="bukaModalResetPassword(this)">
+                          <i class="bi bi-key-fill me-1"></i> Reset
+                        </button>
                         <a href="{{ url('hapus/' . $item->kode) }}" class="btn btn-outline-danger" title="Hapus Akun" onclick="return confirm('Hapus permanen akun petugas ini?')">
                           <i class="bi bi-trash"></i>
                         </a>
@@ -214,9 +246,16 @@
                   </tr>
                 @empty
                   <tr>
-                    <td colspan="6" class="text-center py-4 text-muted">
-                      <i class="bi bi-inbox fs-2 d-block mb-1"></i>
-                      Belum ada pendaftaran petugas kelas.
+                    <td colspan="6" class="text-center py-5 text-muted">
+                      <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                      <div class="mb-3">Belum ada pendaftaran petugas kelas.</div>
+                      <button type="button" class="btn btn-primary btn-sm fw-semibold"
+                        data-mode="create"
+                        data-role="petugas"
+                        data-url="{{ route('admin.petugas.store') }}"
+                        onclick="bukaModalPengguna(this)">
+                        <i class="bi bi-person-plus-fill me-1"></i> Tambah Petugas Pertama
+                      </button>
                     </td>
                   </tr>
                 @endforelse
@@ -230,11 +269,23 @@
     <!-- Tab 2: Wali Kelas -->
     <div class="tab-pane fade" id="tab-wali" role="tabpanel">
       <div class="card shadow-sm border-0">
-        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-          <h5 class="fw-bold mb-0 text-dark">Daftar Akun Wali Kelas</h5>
-          <a href="{{ url('regWaliKelas') }}" target="_blank" class="btn btn-primary btn-sm">
-            <i class="bi bi-plus-lg me-1"></i> Daftarkan Wali Kelas Baru
-          </a>
+        <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            <h5 class="fw-bold mb-0 text-dark">Daftar Akun Wali Kelas</h5>
+            <small class="text-muted">Kelola akun wali kelas (tambah, ubah, hapus, unggah massal, dan reset password) langsung di dashboard</small>
+          </div>
+          <div class="d-flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-success btn-sm fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalUnggahWali">
+              <i class="bi bi-cloud-arrow-up-fill me-1"></i> Unggah Data Wali
+            </button>
+            <button type="button" class="btn btn-primary btn-sm fw-semibold shadow-sm"
+              data-mode="create"
+              data-role="wali"
+              data-url="{{ route('admin.wali.store') }}"
+              onclick="bukaModalPengguna(this)">
+              <i class="bi bi-person-plus-fill me-1"></i> Tambah Wali Kelas
+            </button>
+          </div>
         </div>
         <div class="card-body p-0">
           <div class="table-responsive">
@@ -245,6 +296,7 @@
                   <th>Nama Wali Kelas</th>
                   <th>Kelas Bimbingan</th>
                   <th>Kode Pengguna</th>
+                  <th class="text-center" width="270">Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -254,12 +306,50 @@
                     <td class="fw-semibold text-dark">{{ $w->nama }}</td>
                     <td><span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ $w->kelas }}</span></td>
                     <td><code>{{ $w->kode }}</code></td>
+                    <td class="text-center">
+                      <div class="d-flex flex-column flex-sm-row gap-1 justify-content-center btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-outline-primary" title="Edit Akun Wali Kelas"
+                          data-mode="edit"
+                          data-role="wali"
+                          data-url="{{ route('admin.wali.update', $w->id) }}"
+                          data-nama="{{ $w->nama }}"
+                          data-kelas="{{ $w->kelas }}"
+                          data-kode="{{ $w->kode }}"
+                          onclick="bukaModalPengguna(this)">
+                          <i class="bi bi-pencil-square me-1"></i> Edit
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" title="Reset Password Wali Kelas"
+                          data-url="{{ route('admin.wali.resetPassword', $w->id) }}"
+                          data-nama="{{ $w->nama }}"
+                          data-role="Wali Kelas"
+                          data-kelas="{{ $w->kelas }}"
+                          data-kode="{{ $w->kode }}"
+                          onclick="bukaModalResetPassword(this)">
+                          <i class="bi bi-key-fill me-1"></i> Reset
+                        </button>
+                        <a href="{{ route('admin.wali.destroy', $w->id) }}" class="btn btn-outline-danger" title="Hapus Akun Wali Kelas" onclick="return confirm('Hapus permanen akun wali kelas \'{{ addslashes($w->nama) }}\'?')">
+                          <i class="bi bi-trash"></i>
+                        </a>
+                      </div>
+                    </td>
                   </tr>
                 @empty
                   <tr>
-                    <td colspan="4" class="text-center py-4 text-muted">
-                      <i class="bi bi-inbox fs-2 d-block mb-1"></i>
-                      Belum ada data wali kelas.
+                    <td colspan="5" class="text-center py-5 text-muted">
+                      <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                      <div class="mb-3">Belum ada data wali kelas.</div>
+                      <div class="d-flex justify-content-center gap-2 flex-wrap">
+                        <button type="button" class="btn btn-primary btn-sm fw-semibold"
+                          data-mode="create"
+                          data-role="wali"
+                          data-url="{{ route('admin.wali.store') }}"
+                          onclick="bukaModalPengguna(this)">
+                          <i class="bi bi-person-plus-fill me-1"></i> Tambah Wali Kelas
+                        </button>
+                        <button type="button" class="btn btn-success btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#modalUnggahWali">
+                          <i class="bi bi-cloud-arrow-up-fill me-1"></i> Unggah Data Wali (Excel / CSV)
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 @endforelse
@@ -427,10 +517,10 @@
     <div class="tab-pane fade" id="tab-import" role="tabpanel">
       <div class="row g-4">
         <!-- Import Siswa -->
-        <div class="col-12 col-lg-6">
+        <div class="col-12 col-lg-8 mx-auto">
           <div class="card shadow-sm border-0 h-100">
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-              <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-file-earmark-excel text-success me-2"></i>Data Siswa</h5>
+              <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-file-earmark-excel text-success me-2"></i>Import Data Siswa</h5>
               <div class="btn-group btn-group-sm">
                 <a href="{{ route('admin.template.siswa.xlsx') }}" class="btn btn-success fw-semibold" title="Format Excel">
                   <i class="bi bi-file-earmark-spreadsheet me-1"></i> Template Excel (.xlsx)
@@ -444,7 +534,7 @@
               <p class="text-muted small">
                 Unggah file Excel (<strong>.xlsx</strong>) atau CSV berisi data siswa. Header kolom: <code>nis, nama, kelas, jk</code>.
               </p>
-              <form action="{{ url('admin/siswa/import') }}" method="POST" enctype="multipart/form-data">
+              <form action="{{ route('admin.siswa.import') }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 <div class="mb-3">
                   <label class="form-label small fw-semibold">Pilih Berkas (Excel / CSV)</label>
@@ -456,42 +546,6 @@
                 </div>
                 <button type="submit" class="btn btn-success w-100 fw-semibold">
                   <i class="bi bi-cloud-arrow-up me-1"></i> Unggah & Simpan Data Siswa
-                </button>
-              </form>
-            </div>
-          </div>
-        </div>
-
-        <!-- Import Wali -->
-        <div class="col-12 col-lg-6">
-          <div class="card shadow-sm border-0 h-100">
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-              <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-file-earmark-excel text-primary me-2"></i>Data Wali Kelas</h5>
-              <div class="btn-group btn-group-sm">
-                <a href="{{ route('admin.template.wali.xlsx') }}" class="btn btn-primary fw-semibold" title="Format Excel">
-                  <i class="bi bi-file-earmark-spreadsheet me-1"></i> Template Excel (.xlsx)
-                </a>
-                <a href="{{ route('admin.template.wali') }}" class="btn btn-outline-secondary" title="Format CSV">
-                  .CSV
-                </a>
-              </div>
-            </div>
-            <div class="card-body p-4">
-              <p class="text-muted small">
-                Unggah file Excel (<strong>.xlsx</strong>) atau CSV berisi data wali kelas. Header kolom: <code>kode, nama, kelas, sandi</code>.
-              </p>
-              <form action="{{ url('admin/wali/import') }}" method="POST" enctype="multipart/form-data">
-                @csrf
-                <div class="mb-3">
-                  <label class="form-label small fw-semibold">Pilih Berkas (Excel / CSV)</label>
-                  <input type="file" name="file" class="form-control" accept=".xlsx,.xls,.csv,.txt" required>
-                </div>
-                <div class="p-3 bg-light rounded small mb-3">
-                  <span class="fw-bold d-block mb-1">Contoh data wali kelas:</span>
-                  <code>kode,nama,kelas,sandi<br>WALI_XRPL1,Budi Santoso S.Pd.,X RPL 1,guru123</code>
-                </div>
-                <button type="submit" class="btn btn-primary w-100 fw-semibold">
-                  <i class="bi bi-cloud-arrow-up me-1"></i> Unggah & Simpan Data Wali
                 </button>
               </form>
             </div>
@@ -587,6 +641,23 @@
               </div>
             </div>
           </form>
+        </div>
+      </div>
+
+      <!-- Keamanan Akun Admin -->
+      <div class="card shadow-sm border-0 mt-4">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-shield-lock-fill text-danger me-2"></i>Keamanan Akun Administrator</h5>
+          <span class="badge bg-primary-subtle text-primary">Akun: {{ session('admin_username') ?? 'admin' }}</span>
+        </div>
+        <div class="card-body p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+          <div>
+            <h6 class="fw-bold text-dark mb-1">Ubah Password Admin</h6>
+            <p class="text-muted small mb-0">Perbarui kata sandi akun administrator secara berkala untuk menjaga keamanan data aplikasi.</p>
+          </div>
+          <button type="button" class="btn btn-outline-danger fw-semibold text-nowrap" data-bs-toggle="modal" data-bs-target="#modalUbahPasswordAdmin">
+            <i class="bi bi-key-fill me-1"></i> Ubah Password Admin
+          </button>
         </div>
       </div>
     </div>
@@ -741,6 +812,223 @@
   </div>
 </div>
 
+<!-- Modal Ubah Password Admin -->
+<div class="modal fade" id="modalUbahPasswordAdmin" tabindex="-1" aria-labelledby="modalUbahPasswordAdminLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow border-0">
+      <form action="{{ route('admin.password.update') }}" method="POST">
+        @csrf
+        <div class="modal-header bg-light">
+          <h5 class="modal-title fw-bold text-dark" id="modalUbahPasswordAdminLabel">
+            <i class="bi bi-shield-lock-fill text-danger me-2"></i>Ubah Password Admin
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="alert alert-light border small d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-person-badge text-primary fs-5"></i>
+            <div>
+              Username Admin: <strong>{{ session('admin_username') ?? 'admin' }}</strong>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="admin_current_password" class="form-label fw-semibold small">Password Saat Ini <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <input type="password" name="current_password" id="admin_current_password" class="form-control" required placeholder="Masukkan password saat ini">
+              <button class="btn btn-outline-secondary" type="button" onclick="togglePasswordVisibility('admin_current_password', this)" title="Lihat/Sembunyikan">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="admin_new_password" class="form-label fw-semibold small">Password Baru <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <input type="password" name="new_password" id="admin_new_password" class="form-control" required minlength="6" placeholder="Minimal 6 karakter">
+              <button class="btn btn-outline-secondary" type="button" onclick="togglePasswordVisibility('admin_new_password', this)" title="Lihat/Sembunyikan">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label for="admin_new_password_confirmation" class="form-label fw-semibold small">Konfirmasi Password Baru <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <input type="password" name="new_password_confirmation" id="admin_new_password_confirmation" class="form-control" required minlength="6" placeholder="Ulangi password baru">
+              <button class="btn btn-outline-secondary" type="button" onclick="togglePasswordVisibility('admin_new_password_confirmation', this)" title="Lihat/Sembunyikan">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-danger btn-sm fw-semibold">
+            <i class="bi bi-check-lg me-1"></i> Simpan Password Baru
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Reset Password Pengguna (Petugas / Wali) -->
+<div class="modal fade" id="modalResetPasswordPengguna" tabindex="-1" aria-labelledby="modalResetPasswordPenggunaLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow border-0">
+      <form id="formResetPasswordPengguna" action="" method="POST">
+        @csrf
+        <div class="modal-header bg-light">
+          <h5 class="modal-title fw-bold text-dark" id="modalResetPasswordPenggunaLabel">
+            <i class="bi bi-key-fill text-warning me-2"></i>Reset Password Pengguna
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="p-3 bg-light rounded border mb-3 small">
+            <div class="mb-1"><span class="text-muted">Peran:</span> <span id="reset_user_role" class="badge bg-primary-subtle text-primary"></span></div>
+            <div class="mb-1"><span class="text-muted">Nama:</span> <strong id="reset_user_nama" class="text-dark"></strong></div>
+            <div class="mb-1"><span class="text-muted">Kelas:</span> <strong id="reset_user_kelas" class="text-dark"></strong></div>
+            <div><span class="text-muted">Kode Pengguna:</span> <code id="reset_user_kode"></code></div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <label for="reset_new_password" class="form-label fw-semibold small mb-0">Password Baru <span class="text-danger">*</span></label>
+            <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size: 0.75rem;" onclick="isiPasswordDefaultReset()">
+              <i class="bi bi-magic me-1"></i> Isi Default: 123456
+            </button>
+          </div>
+          <div class="input-group mb-3">
+            <input type="password" name="new_password" id="reset_new_password" class="form-control" required minlength="6" placeholder="Minimal 6 karakter">
+            <button class="btn btn-outline-secondary" type="button" onclick="togglePasswordVisibility('reset_new_password', this)" title="Lihat/Sembunyikan">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+
+          <div class="mb-2">
+            <label for="reset_new_password_confirmation" class="form-label fw-semibold small">Konfirmasi Password Baru <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <input type="password" name="new_password_confirmation" id="reset_new_password_confirmation" class="form-control" required minlength="6" placeholder="Ulangi password baru">
+              <button class="btn btn-outline-secondary" type="button" onclick="togglePasswordVisibility('reset_new_password_confirmation', this)" title="Lihat/Sembunyikan">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-warning btn-sm fw-semibold">
+            <i class="bi bi-key-fill me-1"></i> Reset Password
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Unggah Data Wali Kelas (Excel / CSV) -->
+<div class="modal fade" id="modalUnggahWali" tabindex="-1" aria-labelledby="modalUnggahWaliLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow border-0">
+      <form action="{{ route('admin.wali.import') }}" method="POST" enctype="multipart/form-data">
+        @csrf
+        <div class="modal-header bg-light">
+          <h5 class="modal-title fw-bold text-dark" id="modalUnggahWaliLabel">
+            <i class="bi bi-file-earmark-excel-fill text-success me-2"></i>Unggah Data Wali Kelas
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <span class="small text-muted">Unduh format template terlebih dahulu:</span>
+            <div class="btn-group btn-group-sm">
+              <a href="{{ route('admin.template.wali.xlsx') }}" class="btn btn-outline-success fw-semibold">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Template .XLSX
+              </a>
+              <a href="{{ route('admin.template.wali') }}" class="btn btn-outline-secondary">
+                .CSV
+              </a>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="unggah_wali_file" class="form-label fw-semibold small">Pilih Berkas Excel / CSV <span class="text-danger">*</span></label>
+            <input type="file" name="file" id="unggah_wali_file" class="form-control" accept=".xlsx,.xls,.csv,.txt" required>
+            <div class="form-text">Mendukung format <code>.xlsx</code>, <code>.xls</code>, dan <code>.csv</code> (pemisah koma atau titik koma).</div>
+          </div>
+
+          <div class="p-3 bg-light rounded border small">
+            <span class="fw-bold d-block mb-1">Format Kolom Wajib:</span>
+            <code>kode, nama, kelas, sandi</code>
+            <div class="mt-2 text-muted">
+              Contoh: <code>WALI_XRPL1, Budi Santoso S.Pd., X RPL 1, guru123</code><br>
+              Jika <code>kode</code> sudah terdaftar, data nama &amp; kelas diperbarui (kolom <code>sandi</code> boleh kosong untuk mempertahankan sandi lama).
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-success btn-sm fw-semibold">
+            <i class="bi bi-cloud-arrow-up me-1"></i> Unggah &amp; Simpan Data Wali
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Tambah / Edit Akun Pengguna (Petugas Kelas / Wali Kelas) -->
+<div class="modal fade" id="modalKelolaPengguna" tabindex="-1" aria-labelledby="modalKelolaPenggunaLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow border-0">
+      <form id="formKelolaPengguna" action="" method="POST">
+        @csrf
+        <div class="modal-header bg-light">
+          <h5 class="modal-title fw-bold text-dark" id="modalKelolaPenggunaLabel">
+            <i class="bi bi-person-gear text-primary me-2"></i><span id="pengguna_modal_title">Kelola Akun</span>
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label for="pengguna_nama" class="form-label fw-semibold small">Nama Lengkap <span class="text-danger">*</span></label>
+            <input type="text" name="nama" id="pengguna_nama" class="form-control" required placeholder="Contoh: Budi Santoso, S.Pd.">
+          </div>
+          <div class="mb-3">
+            <label for="pengguna_kelas" class="form-label fw-semibold small">Kelas <span class="text-danger">*</span></label>
+            <input type="text" name="kelas" id="pengguna_kelas" list="listKelasDatalist" class="form-control" required placeholder="Contoh: XRPL 1" autocomplete="off">
+          </div>
+          <div class="mb-3">
+            <label for="pengguna_kode" class="form-label fw-semibold small">Kode Pengguna <span class="text-danger">*</span></label>
+            <input type="text" name="kode" id="pengguna_kode" class="form-control" required placeholder="Contoh: ptg_xrpl1 / wali_xrpl1">
+            <div class="form-text">Digunakan untuk login ke portal terkait dan harus unik.</div>
+          </div>
+          <div class="mb-3" id="pengguna_sandi_wrapper">
+            <label for="pengguna_sandi" class="form-label fw-semibold small">Kata Sandi Awal <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <input type="password" name="sandi" id="pengguna_sandi" class="form-control" minlength="6" placeholder="Minimal 6 karakter">
+              <button class="btn btn-outline-secondary" type="button" onclick="togglePasswordVisibility('pengguna_sandi', this)" title="Lihat/Sembunyikan">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+          <div class="mb-2" id="pengguna_status_wrapper">
+            <label for="pengguna_status" class="form-label fw-semibold small">Status Persetujuan <span class="text-danger">*</span></label>
+            <select name="status" id="pengguna_status" class="form-select">
+              <option value="disetujui">Disetujui (Aktif)</option>
+              <option value="menunggu">Menunggu Persetujuan</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary btn-sm fw-semibold">
+            <i class="bi bi-save me-1"></i> <span id="pengguna_submit_label">Simpan</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
 <!-- Datalist Kelas untuk Input Cepat & Konsisten -->
 <datalist id="listKelasDatalist">
   @foreach($daftarKelas as $kls)
@@ -781,6 +1069,83 @@ function bukaModalEdit(el) {
   }
 
   const modal = new bootstrap.Modal(document.getElementById('modalEditSiswa'));
+  modal.show();
+}
+
+function togglePasswordVisibility(inputId, btn) {
+  const input = document.getElementById(inputId);
+  const icon = btn.querySelector('i');
+  if (input.type === 'password') {
+    input.type = 'text';
+    icon.classList.remove('bi-eye');
+    icon.classList.add('bi-eye-slash');
+  } else {
+    input.type = 'password';
+    icon.classList.remove('bi-eye-slash');
+    icon.classList.add('bi-eye');
+  }
+}
+
+function bukaModalResetPassword(el) {
+  const form = document.getElementById('formResetPasswordPengguna');
+  form.action = el.getAttribute('data-url');
+
+  document.getElementById('reset_user_role').textContent = el.getAttribute('data-role');
+  document.getElementById('reset_user_nama').textContent = el.getAttribute('data-nama');
+  document.getElementById('reset_user_kelas').textContent = el.getAttribute('data-kelas');
+  document.getElementById('reset_user_kode').textContent = el.getAttribute('data-kode');
+
+  document.getElementById('reset_new_password').value = '';
+  document.getElementById('reset_new_password_confirmation').value = '';
+
+  const modal = new bootstrap.Modal(document.getElementById('modalResetPasswordPengguna'));
+  modal.show();
+}
+
+function isiPasswordDefaultReset() {
+  document.getElementById('reset_new_password').value = '123456';
+  document.getElementById('reset_new_password_confirmation').value = '123456';
+}
+
+function bukaModalPengguna(el) {
+  const mode = el.getAttribute('data-mode');
+  const role = el.getAttribute('data-role');
+  const roleLabel = role === 'petugas' ? 'Petugas Kelas' : 'Wali Kelas';
+
+  document.getElementById('formKelolaPengguna').action = el.getAttribute('data-url');
+  document.getElementById('pengguna_modal_title').textContent = (mode === 'create' ? 'Tambah ' : 'Edit ') + roleLabel;
+  document.getElementById('pengguna_submit_label').textContent = mode === 'create' ? 'Simpan Akun' : 'Simpan Perubahan';
+
+  document.getElementById('pengguna_nama').value = mode === 'edit' ? (el.getAttribute('data-nama') || '') : '';
+  document.getElementById('pengguna_kelas').value = mode === 'edit' ? (el.getAttribute('data-kelas') || '') : '';
+  document.getElementById('pengguna_kode').value = mode === 'edit' ? (el.getAttribute('data-kode') || '') : '';
+
+  const sandiWrapper = document.getElementById('pengguna_sandi_wrapper');
+  const sandiInput = document.getElementById('pengguna_sandi');
+  if (mode === 'create') {
+    sandiWrapper.style.display = '';
+    sandiInput.disabled = false;
+    sandiInput.required = true;
+    sandiInput.value = '';
+  } else {
+    sandiWrapper.style.display = 'none';
+    sandiInput.disabled = true;
+    sandiInput.required = false;
+    sandiInput.value = '';
+  }
+
+  const statusWrapper = document.getElementById('pengguna_status_wrapper');
+  const statusSelect = document.getElementById('pengguna_status');
+  if (role === 'petugas') {
+    statusWrapper.style.display = '';
+    statusSelect.disabled = false;
+    statusSelect.value = mode === 'edit' ? (el.getAttribute('data-status') || 'disetujui') : 'disetujui';
+  } else {
+    statusWrapper.style.display = 'none';
+    statusSelect.disabled = true;
+  }
+
+  const modal = new bootstrap.Modal(document.getElementById('modalKelolaPengguna'));
   modal.show();
 }
 

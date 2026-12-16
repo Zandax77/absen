@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
 use App\Models\Admin;
 use App\Models\Petugas;
 use App\Models\Wali;
@@ -152,16 +153,61 @@ class AdminController extends Controller
     /**
      * Parse baris data dari file yang diunggah (mendukung .xlsx, .xls, .csv, .txt)
      */
-    private function parseRowsFromFile($file)
+    private function parseRowsFromFile($file): array
     {
         $extension = strtolower($file->getClientOriginalExtension());
         if (in_array($extension, ['xlsx', 'xls'])) {
             $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($file->getRealPath());
             $sheet = $spreadsheet->getActiveSheet();
-            return $sheet->toArray(null, true, true, false);
+            $rawRows = $sheet->toArray(null, true, true, false);
         } else {
-            return array_map('str_getcsv', file($file->getRealPath()));
+            $lines = file($file->getRealPath(), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+            if (empty($lines)) {
+                return [];
+            }
+
+            // Strip UTF-8 BOM if present on the first line
+            $lines[0] = preg_replace('/^\xEF\xBB\xBF/', '', $lines[0]);
+
+            // Auto-detect semicolon vs comma delimiter (common in Indonesian Excel CSV exports)
+            $delimiter = (substr_count($lines[0], ';') > substr_count($lines[0], ',')) ? ';' : ',';
+            $rawRows = array_map(fn($line) => str_getcsv($line, $delimiter), $lines);
         }
+
+        $rows = [];
+        foreach ($rawRows as $rawRow) {
+            if (!is_array($rawRow)) {
+                continue;
+            }
+            $normalized = array_map(fn($cell) => trim((string) ($cell ?? '')), $rawRow);
+            if (implode('', $normalized) === '') {
+                continue;
+            }
+            $rows[] = $normalized;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Bangun pemetaan nama kolom header => indeks kolom
+     */
+    private function buildHeaderMap(array $headerRow, array $aliases = []): array
+    {
+        $map = [];
+        foreach ($headerRow as $index => $col) {
+            $key = strtolower(trim((string) $col));
+            if ($key === '') {
+                continue;
+            }
+            if (isset($aliases[$key])) {
+                $key = $aliases[$key];
+            }
+            if (!array_key_exists($key, $map)) {
+                $map[$key] = $index;
+            }
+        }
+        return $map;
     }
 
     /**
@@ -172,34 +218,68 @@ class AdminController extends Controller
     {
         $request->validate([
             'file' => 'required|file|mimes:xlsx,xls,csv,txt',
+        ], [
+            'file.required' => 'Silakan pilih file Excel atau CSV terlebih dahulu.',
+            'file.mimes'    => 'Format file harus berupa .xlsx, .xls, .csv, atau .txt.',
         ]);
 
-        $file = $request->file('file');
-        $rows = $this->parseRowsFromFile($file);
-        if (empty($rows)) {
-            return back()->with('error', 'File yang diunggah kosong.');
+        try {
+            $rows = $this->parseRowsFromFile($request->file('file'));
+        } catch (\Throwable $e) {
+            return redirect(url('admin') . '?tab=wali')
+                ->with('error', 'Gagal membaca file yang diunggah. Pastikan format Excel/CSV valid.');
         }
 
-        $header = array_map('strtolower', array_map('trim', array_filter($rows[0])));
+        if (empty($rows)) {
+            return redirect(url('admin') . '?tab=wali')
+                ->with('error', 'File yang diunggah kosong.');
+        }
+
+        $headerMap = $this->buildHeaderMap($rows[0], ['password' => 'sandi']);
         $required = ['kode', 'nama', 'kelas', 'sandi'];
         foreach ($required as $col) {
-            if (!in_array($col, $header)) {
-                return back()->with('error', "Kolom header wajib '$col' tidak ditemukan di file.");
+            if (!array_key_exists($col, $headerMap)) {
+                return redirect(url('admin') . '?tab=wali')
+                    ->with('error', "Kolom header wajib '$col' tidak ditemukan di file.");
             }
         }
 
         $inserted = 0;
+        $skipped = 0;
         for ($i = 1; $i < count($rows); $i++) {
-            $row = array_map('trim', $rows[$i]);
-            if (count($row) < count($header) || empty($row[0])) continue;
-            $data = array_combine($header, array_slice($row, 0, count($header)));
-            $data['sandi'] = Hash::make($data['sandi']);
-            
-            Wali::updateOrCreate(['kode' => $data['kode']], $data);
+            $row = $rows[$i];
+            $kode  = $row[$headerMap['kode']] ?? '';
+            $nama  = $row[$headerMap['nama']] ?? '';
+            $kelas = $row[$headerMap['kelas']] ?? '';
+            $sandi = $row[$headerMap['sandi']] ?? '';
+
+            if ($kode === '' || $nama === '' || $kelas === '') {
+                $skipped++;
+                continue;
+            }
+
+            $existing = Wali::where('kode', $kode)->first();
+            if ($sandi === '' && !$existing) {
+                $skipped++;
+                continue;
+            }
+
+            $payload = [
+                'nama'  => $nama,
+                'kelas' => $kelas,
+                'sandi' => $sandi !== '' ? Hash::make($sandi) : $existing->sandi,
+            ];
+
+            Wali::updateOrCreate(['kode' => $kode], $payload);
             $inserted++;
         }
 
-        return back()->with('success', "Berhasil mengimpor $inserted data wali kelas.");
+        $message = "Berhasil mengimpor $inserted data wali kelas.";
+        if ($skipped > 0) {
+            $message .= " ($skipped baris dilewati karena data tidak lengkap.)";
+        }
+
+        return redirect(url('admin') . '?tab=wali')->with('success', $message);
     }
 
     /**
@@ -210,33 +290,56 @@ class AdminController extends Controller
     {
         $request->validate([
             'file' => 'required|file|mimes:xlsx,xls,csv,txt',
+        ], [
+            'file.required' => 'Silakan pilih file Excel atau CSV terlebih dahulu.',
+            'file.mimes'    => 'Format file harus berupa .xlsx, .xls, .csv, atau .txt.',
         ]);
 
-        $file = $request->file('file');
-        $rows = $this->parseRowsFromFile($file);
-        if (empty($rows)) {
-            return back()->with('error', 'File yang diunggah kosong.');
+        try {
+            $rows = $this->parseRowsFromFile($request->file('file'));
+        } catch (\Throwable $e) {
+            return redirect(url('admin') . '?tab=siswa')
+                ->with('error', 'Gagal membaca file yang diunggah. Pastikan format Excel/CSV valid.');
         }
 
-        $header = array_map('strtolower', array_map('trim', array_filter($rows[0])));
+        if (empty($rows)) {
+            return redirect(url('admin') . '?tab=siswa')
+                ->with('error', 'File yang diunggah kosong.');
+        }
+
+        $headerMap = $this->buildHeaderMap($rows[0]);
         $required = ['nis', 'nama', 'kelas'];
         foreach ($required as $col) {
-            if (!in_array($col, $header)) {
-                return back()->with('error', "Kolom header wajib '$col' tidak ditemukan di file.");
+            if (!array_key_exists($col, $headerMap)) {
+                return redirect(url('admin') . '?tab=siswa')
+                    ->with('error', "Kolom header wajib '$col' tidak ditemukan di file.");
             }
         }
 
         $inserted = 0;
         for ($i = 1; $i < count($rows); $i++) {
-            $row = array_map('trim', $rows[$i]);
-            if (count($row) < count($header) || empty($row[0])) continue;
-            $data = array_combine($header, array_slice($row, 0, count($header)));
-            
-            Siswa::updateOrCreate(['nis' => $data['nis']], $data);
+            $row = $rows[$i];
+            $nis   = $row[$headerMap['nis']] ?? '';
+            $nama  = $row[$headerMap['nama']] ?? '';
+            $kelas = $row[$headerMap['kelas']] ?? '';
+
+            if ($nis === '' || $nama === '' || $kelas === '') {
+                continue;
+            }
+
+            $data = [
+                'nama'  => $nama,
+                'kelas' => $kelas,
+            ];
+            if (array_key_exists('jk', $headerMap) && isset($row[$headerMap['jk']]) && $row[$headerMap['jk']] !== '') {
+                $data['jk'] = $row[$headerMap['jk']];
+            }
+
+            Siswa::updateOrCreate(['nis' => $nis], $data);
             $inserted++;
         }
 
-        return back()->with('success', "Berhasil mengimpor $inserted data siswa.");
+        return redirect(url('admin') . '?tab=siswa')->with('success', "Berhasil mengimpor $inserted data siswa.");
     }
 
     /**
@@ -363,6 +466,183 @@ class AdminController extends Controller
 
         Siswa::truncate();
         return redirect(url('admin') . '?tab=siswa')->with('success', 'Seluruh data siswa berhasil dikosongkan!');
+    }
+
+    /**
+     * Ubah password akun Administrator yang sedang login
+     */
+    public function updatePassword(Request $request)
+    {
+        $request->validate([
+            'current_password' => 'required|string',
+            'new_password'     => 'required|string|min:6|confirmed',
+        ], [
+            'current_password.required' => 'Password saat ini wajib diisi.',
+            'new_password.required'     => 'Password baru wajib diisi.',
+            'new_password.min'          => 'Password baru minimal terdiri dari 6 karakter.',
+            'new_password.confirmed'    => 'Konfirmasi password baru tidak cocok.',
+        ]);
+
+        $admin = Admin::find($request->session()->get('admin_id'))
+            ?? Admin::where('username', $request->session()->get('admin_username'))->first();
+
+        if (!$admin) {
+            $request->session()->forget(['role', 'admin_id', 'admin_username']);
+            return redirect()->route('admin.login')->with('error', 'Sesi admin tidak valid, silakan login kembali.');
+        }
+
+        if (!Hash::check($request->current_password, $admin->password)) {
+            return back()->with('error', 'Password saat ini tidak sesuai!');
+        }
+
+        $admin->update([
+            'password' => Hash::make($request->new_password),
+        ]);
+
+        return back()->with('success', 'Password admin berhasil diubah!');
+    }
+
+    /**
+     * Reset password akun Petugas Kelas
+     */
+    public function resetPetugasPassword(Request $request, $id)
+    {
+        return $this->resetUserPassword($request, Petugas::class, $id, 'petugas kelas', 'petugas');
+    }
+
+    /**
+     * Reset password akun Wali Kelas
+     */
+    public function resetWaliPassword(Request $request, $id)
+    {
+        return $this->resetUserPassword($request, Wali::class, $id, 'wali kelas', 'wali');
+    }
+
+    /**
+     * Helper bersama untuk mereset password pengguna (Petugas / Wali)
+     */
+    private function resetUserPassword(Request $request, string $modelClass, $id, string $roleLabel, string $tab)
+    {
+        $user = $modelClass::findOrFail($id);
+
+        $request->validate([
+            'new_password' => 'required|string|min:6|confirmed',
+        ], [
+            'new_password.required'  => 'Password baru wajib diisi.',
+            'new_password.min'       => 'Password baru minimal terdiri dari 6 karakter.',
+            'new_password.confirmed' => 'Konfirmasi password baru tidak cocok.',
+        ]);
+
+        $user->update([
+            'sandi' => Hash::make($request->new_password),
+        ]);
+
+        return redirect(url('admin') . '?tab=' . $tab)
+            ->with('success', "Password akun {$roleLabel} \"{$user->nama}\" berhasil direset!");
+    }
+
+    /**
+     * Tambah Akun Petugas Kelas Baru dari Dashboard
+     */
+    public function storePetugas(Request $request)
+    {
+        return $this->savePengguna($request, Petugas::class, 'petugas', 'petugas kelas', 'petugas');
+    }
+
+    /**
+     * Perbarui Akun Petugas Kelas dari Dashboard
+     */
+    public function updatePetugas(Request $request, $id)
+    {
+        return $this->savePengguna($request, Petugas::class, 'petugas', 'petugas kelas', 'petugas', $id);
+    }
+
+    /**
+     * Tambah Akun Wali Kelas Baru dari Dashboard
+     */
+    public function storeWali(Request $request)
+    {
+        return $this->savePengguna($request, Wali::class, 'walis', 'wali kelas', 'wali');
+    }
+
+    /**
+     * Perbarui Akun Wali Kelas dari Dashboard
+     */
+    public function updateWali(Request $request, $id)
+    {
+        return $this->savePengguna($request, Wali::class, 'walis', 'wali kelas', 'wali', $id);
+    }
+
+    /**
+     * Hapus Akun Wali Kelas dari Dashboard
+     */
+    public function destroyWali($id)
+    {
+        $wali = Wali::findOrFail($id);
+        $nama = $wali->nama;
+        $wali->delete();
+
+        return redirect(url('admin') . '?tab=wali')
+            ->with('success', "Akun wali kelas \"{$nama}\" berhasil dihapus!");
+    }
+
+    /**
+     * Helper bersama untuk tambah & ubah akun Petugas / Wali di Dashboard
+     */
+    private function savePengguna(Request $request, string $modelClass, string $table, string $roleLabel, string $tab, $id = null)
+    {
+        $existing = $id !== null ? $modelClass::findOrFail($id) : null;
+
+        $rules = [
+            'kode'  => 'required|string|max:100|unique:' . $table . ',kode' . ($existing ? ',' . $existing->id : ''),
+            'nama'  => 'required|string|max:255',
+            'kelas' => 'required|string|max:100',
+        ];
+        if (!$existing) {
+            $rules['sandi'] = 'required|string|min:6';
+        }
+        if ($table === 'petugas') {
+            $rules['status'] = 'required|in:disetujui,menunggu';
+        }
+
+        $validator = Validator::make($request->all(), $rules, [
+            'kode.required'   => 'Kode pengguna wajib diisi.',
+            'kode.unique'     => 'Kode pengguna sudah digunakan akun lain.',
+            'nama.required'   => 'Nama lengkap wajib diisi.',
+            'kelas.required'  => 'Kelas wajib diisi.',
+            'sandi.required'  => 'Kata sandi wajib diisi.',
+            'sandi.min'       => 'Kata sandi minimal 6 karakter.',
+            'status.required' => 'Status akun wajib dipilih.',
+            'status.in'       => 'Status akun tidak valid.',
+        ]);
+
+        if ($validator->fails()) {
+            return redirect(url('admin') . '?tab=' . $tab)
+                ->withErrors($validator)
+                ->withInput();
+        }
+
+        $payload = [
+            'kode'  => trim($request->kode),
+            'nama'  => trim($request->nama),
+            'kelas' => trim($request->kelas),
+        ];
+        if (!$existing) {
+            $payload['sandi'] = Hash::make($request->sandi);
+        }
+        if ($table === 'petugas') {
+            $payload['status'] = $request->status;
+        }
+
+        if ($existing) {
+            $existing->update($payload);
+            return redirect(url('admin') . '?tab=' . $tab)
+                ->with('success', "Akun {$roleLabel} \"{$existing->nama}\" berhasil diperbarui!");
+        }
+
+        $created = $modelClass::create($payload);
+        return redirect(url('admin') . '?tab=' . $tab)
+            ->with('success', "Akun {$roleLabel} \"{$created->nama}\" berhasil ditambahkan!");
     }
 
     /**

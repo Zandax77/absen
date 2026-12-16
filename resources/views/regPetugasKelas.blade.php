@@ -21,20 +21,27 @@
                     <p class="text-center small text-muted">Daftarkan akun untuk mencatat kehadiran siswa</p>
                   </div>
 
+                  @if ($errors->any())
+                    <div class="alert alert-warning border-0 shadow-sm small mb-3" role="alert">
+                      <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                      {{ $errors->first() }}
+                    </div>
+                  @endif
+
                   <form class="row g-3 needs-validation" action="simpanPetugasKelas" method="POST">
                     @csrf
                     <div class="col-12">
                       <label for="yourName" class="form-label fw-semibold small">Nama Lengkap</label>
-                      <input type="text" name="nama" class="form-control" id="yourName" placeholder="Contoh: Ahmad Rizky" required>
+                      <input type="text" name="nama" value="{{ old('nama') }}" class="form-control" id="yourName" placeholder="Contoh: Ahmad Rizky" required>
                       <div class="invalid-feedback">Silahkan masukkan nama!</div>
                     </div>
 
                     <div class="col-12">
                       <label for="kelas" class="form-label fw-semibold small">Pilih Kelas</label>
                       <select name="kelas" id="kelas" required class="form-select">
-                        <option value="" disabled selected>-- Pilih Kelas --</option>
+                        <option value="" disabled {{ old('kelas') ? '' : 'selected' }}>-- Pilih Kelas --</option>
                         @foreach ($kelas as $isi)
-                            <option value="{{$isi['kelas']}}">{{$isi['kelas']}}</option>
+                            <option value="{{$isi['kelas']}}" {{ old('kelas') == $isi['kelas'] ? 'selected' : '' }}>{{$isi['kelas']}}</option>
                         @endforeach
                       </select>
                     </div>
@@ -43,9 +50,12 @@
                       <label for="yourUsername" class="form-label fw-semibold small">Kode Pengguna</label>
                       <div class="input-group has-validation">
                         <span class="input-group-text bg-light" id="inputGroupPrepend">@</span>
-                        <input type="text" name="kode" class="form-control" id="yourUsername" placeholder="kode_petugas" required>
-                        <div class="invalid-feedback">Silahkan masukkan kode petugas</div>
+                        <input type="text" name="kode" value="{{ old('kode') }}" data-account-type="petugas" class="form-control @error('kode') is-invalid @enderror" id="yourUsername" placeholder="kode_petugas" required>
+                        <div class="invalid-feedback">
+                          {{ $errors->first('kode') ?: 'Silahkan masukkan kode petugas' }}
+                        </div>
                       </div>
+                      <div id="kodeAvailabilityFeedback" class="small mt-1"></div>
                     </div>
 
                     <div class="col-12">
@@ -77,4 +87,5 @@
 
     </div>
   </main>
+  @include('partials.kode-check-script')
 @endsection
