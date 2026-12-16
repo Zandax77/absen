@@ -91,7 +91,7 @@ class AdminController extends Controller
         if ($request->filled('kelas')) {
             $siswaQuery->where('kelas', $request->kelas);
         }
-        $siswas = $siswaQuery->orderBy('kelas', 'asc')->orderBy('nama', 'asc')->paginate(15)->withQueryString();
+        $siswas = $siswaQuery->orderBy('kelas', 'asc')->orderBy('nama', 'asc')->paginate(15)->appends($request->query());
 
         // Ambil daftar kelas unik yang ada untuk dropdown filter dan pilihan
         $daftarKelas = Siswa::select('kelas')

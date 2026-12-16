@@ -188,6 +188,15 @@
         font-weight: 600;
     }
 
+    /* High-contrast subtle badge & surface helpers (Bootstrap 5.2 compatibility) */
+    .bg-primary-subtle { background-color: rgba(13, 110, 253, 0.14) !important; color: #0a58ca !important; }
+    .bg-secondary-subtle { background-color: rgba(108, 117, 125, 0.16) !important; color: #495057 !important; }
+    .bg-info-subtle { background-color: rgba(13, 202, 240, 0.18) !important; color: #055160 !important; }
+    .bg-success-subtle { background-color: rgba(25, 135, 84, 0.15) !important; color: #146c43 !important; }
+    .bg-warning-subtle { background-color: rgba(255, 193, 7, 0.22) !important; color: #664d03 !important; }
+    .bg-danger-subtle { background-color: rgba(220, 53, 69, 0.15) !important; color: #b02a37 !important; }
+    .text-info-emphasis { color: #055160 !important; }
+
     .alert {
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);

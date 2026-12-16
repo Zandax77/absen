@@ -3,8 +3,8 @@
 
 <style>
     .breadcrumb-section {
-        padding: 16px 20px;
-        margin-bottom: 20px;
+        padding: 14px 16px;
+        margin-bottom: 16px;
     }
     .table thead th {
         text-transform: uppercase;
@@ -15,30 +15,35 @@
         padding: 6px 12px;
         font-weight: 600;
     }
+    .mobile-absen-card {
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.9);
+        border-radius: 16px;
+        padding: 12px 14px;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
 </style>
 
-<div class="container py-4">
+<div class="container py-3 py-md-4 px-2 px-sm-3">
     <!-- Header Guru BK -->
-    <div class="breadcrumb-section d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <div>
-            <h5 class="mb-1 text-primary fw-bold">
+    <div class="breadcrumb-section">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <h5 class="mb-0 text-primary fw-bold fs-6 fs-md-5 lh-sm">
                 <i class="bi bi-heart-pulse-fill me-1"></i> Portal Guru BK: {{ $bk->nama }}
             </h5>
-            <div class="d-flex flex-wrap align-items-center gap-1">
-                <small class="text-muted me-1">Kelas Binaan:</small>
-                @if(count($bk->kelas_list) > 0)
-                    @foreach($bk->kelas_list as $klsBadge)
-                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">{{ $klsBadge }}</span>
-                    @endforeach
-                @else
-                    <span class="badge bg-secondary-subtle text-secondary border">Semua Kelas</span>
-                @endif
-            </div>
-        </div>
-        <div>
-            <a href="{{ url('logoutBk') }}" class="btn btn-outline-danger btn-sm shadow-sm" onclick="return confirm('Yakin ingin log out?')">
-                <i class="bi bi-box-arrow-right"></i> Log out
+            <a href="{{ url('logoutBk') }}" class="btn btn-outline-danger btn-sm shadow-sm flex-shrink-0" onclick="return confirm('Yakin ingin log out?')">
+                <i class="bi bi-box-arrow-right"></i> <span class="d-none d-sm-inline">Log out</span>
             </a>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-1">
+            <small class="text-muted me-1">Kelas Binaan:</small>
+            @if(count($bk->kelas_list) > 0)
+                @foreach($bk->kelas_list as $klsBadge)
+                    <span class="badge" style="background-color: rgba(13, 202, 240, 0.22); color: #055160; border: 1px solid rgba(13, 202, 240, 0.45);">{{ $klsBadge }}</span>
+                @endforeach
+            @else
+                <span class="badge" style="background-color: rgba(108, 117, 125, 0.18); color: #334155; border: 1px solid rgba(108, 117, 125, 0.35);">Semua Kelas</span>
+            @endif
         </div>
     </div>
 
@@ -68,7 +73,52 @@
             </button>
         </div>
         <div class="card-body p-3 p-sm-4">
-            <div class="table-responsive">
+            <!-- Mobile Card List (< md) -->
+            <div class="d-md-none d-flex flex-column gap-2">
+                @forelse ($absenHariIni as $item)
+                    <div class="mobile-absen-card">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <div class="fw-bold text-dark lh-sm">{{ $item->nama }}</div>
+                            @if($item->ket == 'A')
+                                <span class="badge bg-danger flex-shrink-0">Alpha</span>
+                            @elseif($item->ket == 'I')
+                                <span class="badge bg-info text-dark flex-shrink-0">Izin</span>
+                            @else
+                                <span class="badge bg-warning text-dark flex-shrink-0">Sakit</span>
+                            @endif
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 small text-muted mb-2">
+                            <span class="badge" style="background-color: rgba(13, 110, 253, 0.14); color: #0a58ca;">{{ $item->kelas }}</span>
+                            <span>{{ $item->nis }}</span>
+                            <span>&bull; {{ $item->opr }}</span>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button"
+                                    class="btn btn-light btn-sm text-primary border flex-fill btn-edit-absen-bk"
+                                    data-id="{{ $item->id }}"
+                                    data-nama="{{ $item->nama }} ({{ $item->kelas }})"
+                                    data-ket="{{ $item->ket }}"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#modalEditAbsenBk">
+                                <i class="bi bi-pencil-square me-1"></i> Ubah
+                            </button>
+                            <a href="{{ url('hapusAbsenBk/' . $item->id) }}"
+                               class="btn btn-light btn-sm text-danger border flex-fill"
+                               onclick="return confirm('Batalkan ketidakhadiran siswa ini?')">
+                                <i class="bi bi-trash me-1"></i> Hapus
+                            </a>
+                        </div>
+                    </div>
+                @empty
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-check2-circle display-6 d-block mb-2"></i>
+                        Semua siswa di kelas binaan hadir hari ini (Nihil)
+                    </div>
+                @endforelse
+            </div>
+
+            <!-- Desktop Table (>= md) -->
+            <div class="table-responsive d-none d-md-block">
                 <table class="table table-hover align-middle mb-0">
                     <thead>
                         <tr>
@@ -244,7 +294,33 @@
                 <h6 class="fw-bold mb-0">Rekap Monitoring Siswa (Urutan Ketidakhadiran Terbanyak)</h6>
                 <input type="text" id="monitoringSearchInput" class="form-control form-control-sm" style="max-width: 240px;" placeholder="Cari nama / NIS...">
             </div>
-            <div class="table-responsive">
+            <!-- Mobile Monitoring Card List (< md) -->
+            <div class="d-md-none d-flex flex-column gap-2">
+                @forelse($monitoringSiswa as $m)
+                    @php
+                        $totalRow = (int) $m->total_s + (int) $m->total_i + (int) $m->total_a;
+                    @endphp
+                    <div class="mobile-absen-card monitoring-row" data-search="{{ strtolower($m->nama . ' ' . $m->nis . ' ' . $m->kelas) }}">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <div>
+                                <div class="fw-semibold text-dark lh-sm">{{ $m->nama }}</div>
+                                <small class="text-muted">{{ $m->nis }} &bull; {{ $m->kelas }}</small>
+                            </div>
+                            <span class="badge {{ $totalRow >= 3 ? 'bg-danger' : 'bg-light text-dark border' }}">Total: {{ $totalRow }}</span>
+                        </div>
+                        <div class="d-flex gap-2 mt-2 small text-center">
+                            <div class="flex-fill py-1 rounded-3 bg-warning-subtle">S: <strong>{{ $m->total_s }}</strong></div>
+                            <div class="flex-fill py-1 rounded-3 bg-info-subtle">I: <strong>{{ $m->total_i }}</strong></div>
+                            <div class="flex-fill py-1 rounded-3 bg-danger-subtle">A: <strong>{{ $m->total_a }}</strong></div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="text-center py-4 text-muted">Belum ada data siswa pada kelas binaan.</div>
+                @endforelse
+            </div>
+
+            <!-- Desktop Monitoring Table (>= md) -->
+            <div class="table-responsive d-none d-md-block">
                 <table class="table table-hover align-middle mb-0" id="monitoringTable">
                     <thead>
                         <tr>

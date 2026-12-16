@@ -407,11 +407,11 @@
                       @if(count($b->kelas_list) > 0)
                         <div class="d-flex flex-wrap gap-1">
                           @foreach($b->kelas_list as $klsItem)
-                            <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">{{ $klsItem }}</span>
+                            <span class="badge" style="background-color: rgba(13, 202, 240, 0.22); color: #055160; border: 1px solid rgba(13, 202, 240, 0.45);">{{ $klsItem }}</span>
                           @endforeach
                         </div>
                       @else
-                        <span class="badge bg-secondary-subtle text-secondary border">Semua Kelas</span>
+                        <span class="badge" style="background-color: rgba(108, 117, 125, 0.18); color: #334155; border: 1px solid rgba(108, 117, 125, 0.35);">Semua Kelas</span>
                       @endif
                     </td>
                     <td><code>{{ $b->kode }}</code></td>
