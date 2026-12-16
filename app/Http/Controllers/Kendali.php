@@ -38,7 +38,8 @@ class Kendali extends Controller
         $pass = $request->sandi;
 
         $petugas = Petugas::where('kode', $user)->where('status','disetujui')->first();
-        if ($petugas && \Illuminate\Support\Facades\Hash::check($pass, $petugas->sandi)) {
+        if ($petugas && Hash::check($pass, $petugas->sandi)) {
+            $request->session()->put('portal_role', 'petugas');
             $request->session()->put('petugas_id', $petugas->id);
             $request->session()->put('opr', $petugas->nama);
             $request->session()->put('kelas', $petugas->kelas);
@@ -89,7 +90,7 @@ class Kendali extends Controller
         $nama = $request->nama;
         $kelas = $request->kelas;
         $kode = $request->kode;
-        $sandi = \Illuminate\Support\Facades\Hash::make($request->sandi);
+        $sandi = Hash::make($request->sandi);
 
         Petugas::create([
             'nama'=>$nama,
@@ -122,84 +123,107 @@ class Kendali extends Controller
 
 
 
-    public function absenKelas(Request $request){
-    	date_default_timezone_set('Asia/Jakarta');
+    private function hasPortalSession(Request $request, string $expectedRole): bool
+    {
         $opr = $request->session()->get('opr');
         $kelas = $request->session()->get('kelas');
+        if (!$opr || !$kelas) {
+            return false;
+        }
 
-        if($opr!=""&&$kelas!=""){
-            $data = Siswa::where('kelas',$kelas)->get();
-            $tgl = date('d/m/Y');
-            $absen = Absen::where('tgl',$tgl)->where('absens.kelas',$kelas)
-                ->join('siswas', 'siswas.nis','=','absens.nis')
-                ->select('siswas.nama','absens.ket')
-                ->get();
-            return view('absenKelas',['data'=>$data],['absen'=>$absen]);
-        }else{
+        $role = $request->session()->get('portal_role');
+        if ($role !== null && $role !== $expectedRole) {
+            return false;
+        }
+
+        return true;
+    }
+
+    public function absenKelas(Request $request){
+        date_default_timezone_set('Asia/Jakarta');
+        if (!$this->hasPortalSession($request, 'petugas')) {
             return redirect('loginKelas');
         }
 
+        $kelas = $request->session()->get('kelas');
+        $data = Siswa::where('kelas', $kelas)->get();
+        $tgl = date('d/m/Y');
+        $absen = Absen::where('tgl', $tgl)->where('absens.kelas', $kelas)
+            ->join('siswas', 'siswas.nis', '=', 'absens.nis')
+            ->select('siswas.nama', 'absens.ket')
+            ->get();
+        return view('absenKelas', ['data' => $data, 'absen' => $absen]);
     }
 
     public function simpanAbsenKelas(Request $request){
-    	date_default_timezone_set('Asia/Jakarta');
-        $tgl = $request->tgl;
-        $kelas = $request->kelas;
-        $nis = $request->nis;
-        $ket = $request->ket;
-        $opr = $request->session()->get('opr');
-
-        if($nis==''){
-            return redirect('absenKelas');
-        }
-        $data = Absen::where('nis',$nis)->where('tgl',$tgl)->count();
-    	if($data==0){
-        	Absen::create([
-            'tgl'=>$tgl,
-            'kelas'=>$kelas,
-            'nis'=>$nis,
-            'ket'=>$ket,
-            'opr'=>$opr
-        	]);
-        	
-        return redirect('absenKelas');
-        }else{
-        	echo "Siswa tersebut telah tercatat, jika terjadi salah catat hubungi <b>walikelas</b> untuk perbaikan";        	
-        }
-    	
+        return $this->storeClassAbsence(
+            $request,
+            'petugas',
+            'loginKelas',
+            'absenKelas',
+            'Siswa tersebut telah tercatat hari ini. Hubungi Wali Kelas jika perlu perbaikan.'
+        );
     }
 
 	public function updateAbsen(Request $request,$id){
-        $ket = $request->ket;
-        Absen::where('id',$id)->update(['ket'=>$ket]);
-        return view('infoWali');
+        if (!$this->hasPortalSession($request, 'wali')) {
+            return redirect('wali');
+        }
+        $kelas = $request->session()->get('kelas');
+        $request->validate(['ket' => 'required|in:A,I,S']);
+        Absen::where('id', $id)->where('kelas', $kelas)->update(['ket' => $request->ket]);
+        return redirect('infoWali')->with('success', 'Keterangan absensi siswa berhasil diubah.');
     }
 
-
     public function simpanAbsenKelasWali(Request $request){
-        $tgl = $request->tgl;
-        $kelas = $request->kelas;
-        $nis = $request->nis;
-        $ket = $request->ket;
-        $opr = $request->session()->get('opr');
+        return $this->storeClassAbsence(
+            $request,
+            'wali',
+            'wali',
+            'infoWali',
+            'Siswa tersebut telah tercatat hari ini, periksa kembali untuk perbaikan.'
+        );
+    }
 
-		if($nis==''){
-            return redirect('infoWali');
+    private function storeClassAbsence(
+        Request $request,
+        string $expectedRole,
+        string $loginPath,
+        string $redirectPath,
+        string $duplicateMessage
+    ) {
+        date_default_timezone_set('Asia/Jakarta');
+        if (!$this->hasPortalSession($request, $expectedRole)) {
+            return redirect($loginPath);
         }
-		 $data = Absen::where('nis',$nis)->where('tgl',$tgl)->count();
-    	if($data==0){
-        	Absen::create([
-            'tgl'=>$tgl,
-            'kelas'=>$kelas,
-            'nis'=>$nis,
-            'ket'=>$ket,
-            'opr'=>$opr
-        	]);
-        return redirect('infoWali');
-        }else{
-        	echo "<center>Siswa tersebut telah tercatat, periksa kembali untuk perbaikan</center>";        	
-        }        
-    
+
+        $kelas = $request->session()->get('kelas');
+        $opr = $request->session()->get('opr');
+        $tgl = $request->tgl ?: date('d/m/Y');
+        $nis = trim((string) $request->nis);
+        $ket = $request->ket;
+
+        if ($nis === '' || !in_array($ket, ['A', 'I', 'S'], true)) {
+            return redirect($redirectPath)->with('error', 'Data ketidakhadiran tidak valid.');
+        }
+
+        if (!Siswa::where('nis', $nis)->where('kelas', $kelas)->exists()) {
+            return redirect($redirectPath)->with('error', 'Siswa tidak ditemukan di kelas Anda.');
+        }
+
+        if (Absen::where('nis', $nis)->where('tgl', $tgl)->exists()) {
+            return redirect($redirectPath)->with('error', $duplicateMessage);
+        }
+
+        Absen::create([
+            'tgl'   => $tgl,
+            'kelas' => $kelas,
+            'nis'   => $nis,
+            'ket'   => $ket,
+            'opr'   => $opr,
+        ]);
+
+        return redirect($redirectPath)->with('success', 'Ketidakhadiran siswa berhasil dicatat.');
     }
 
     //walikelas
@@ -233,6 +257,7 @@ class Kendali extends Controller
                 $matchedWali->save();
             }
 
+            $request->session()->put('portal_role', 'wali');
             $request->session()->put('wali_id', $matchedWali->id);
             $request->session()->put('opr', $matchedWali->nama);
             $request->session()->put('kelas', $matchedWali->kelas);
@@ -284,6 +309,10 @@ class Kendali extends Controller
 
     public function infoWali(Request $request){
     	date_default_timezone_set('Asia/Jakarta');
+        if (!$this->hasPortalSession($request, 'wali')) {
+            return redirect('wali');
+        }
+
         $kelas = $request->session()->get('kelas');
         $tgl = date('d/m/Y');
         $data = Absen::where('absens.kelas',$kelas)->where('tgl',$tgl)
@@ -338,45 +367,43 @@ class Kendali extends Controller
             ->orderBy('tanggal', 'asc')
             ->get();
         
-        if($request->session('opr')==""){
-            return redirect('wali');
-         }
-        else{
-            //return redirect('absenKelas');
-            return view('infoWali', [
-                'absen' => $data,
-                'data' => $siswa,
-                'rekapKelas' => $rekapKelas,
-                'trenHarian' => $trenHarian,
-                'awal' => $awal,
-                'akhir' => $akhir,
-            ]);
-        }
-
-        
+        return view('infoWali', [
+            'absen' => $data,
+            'data' => $siswa,
+            'rekapKelas' => $rekapKelas,
+            'trenHarian' => $trenHarian,
+            'awal' => $awal,
+            'akhir' => $akhir,
+        ]);
     }
 
     public function hapusAbsen(Request $request,$id){
-        $opr = $request->session()->get('opr');
-        //$id = $request->id;
+        if (!$this->hasPortalSession($request, 'wali')) {
+            return redirect('wali');
+        }
         $kelas = $request->session()->get('kelas');
 
         Absen::where('id',$id)->where('kelas',$kelas)->delete();
-        return redirect('infoWali');
+        return redirect('infoWali')->with('success', 'Data ketidakhadiran siswa berhasil dihapus.');
     }
 
-    public function editAbsen($id){
-        $data = Absen::where('id',$id)->get();
+    public function editAbsen(Request $request, $id){
+        if (!$this->hasPortalSession($request, 'wali')) {
+            return redirect('wali');
+        }
+        $kelas = $request->session()->get('kelas');
+        $data = Absen::where('id',$id)->where('kelas', $kelas)->get();
+        if ($data->isEmpty()) {
+            return redirect('infoWali')->with('error', 'Data absensi tidak ditemukan.');
+        }
         return view('editAbsen',['data'=>$data]);
     }
 
     public function ubahAbsen(Request $request, $id){
-        $kelas = $request->session()->get('kelas');
-        $opr = $request->session()->get('opr');
-
-        if (!$opr || !$kelas) {
+        if (!$this->hasPortalSession($request, 'wali')) {
             return redirect('wali');
         }
+        $kelas = $request->session()->get('kelas');
 
         $request->validate([
             'ket' => 'required|in:A,I,S',
@@ -674,7 +701,6 @@ class Kendali extends Controller
             'xiibd'=>$XIIBD_hadir,'xiibdA'=>$xiiBDa,'xiibdI'=>$xiiBDi,'xiibdS'=>$xiiBDs,
             'xiiak'=>$XIIAK_hadir,'xiiakA'=>$xiiAKa,'xiiakI'=>$xiiAKi,'xiiakS'=>$xiiAKs,
             //'xiiot'=>$XIIOT_hadir,'xiiotA'=>$xiiOTa,'xiiotI'=>$xiiOTi,'xiiotS'=>$xiiOTs,
-            'xbd'=>$XBD_hadir,'xbdA'=>$xBDa,'xbdI',$xBDi,'xbdS'=>$xBDs,
             'hadir'=>$totalHadir,
             'S'=>$totalSakit,
             'I'=>$totalIzin,
@@ -720,7 +746,8 @@ class Kendali extends Controller
         string $roleLabel,
         bool $supportLegacyMd5 = false
     ) {
-        if (!$request->session()->has('opr') && !$request->session()->has($sessionIdKey)) {
+        $expectedRole = $sessionIdKey === 'petugas_id' ? 'petugas' : 'wali';
+        if (!$this->hasPortalSession($request, $expectedRole) && !$request->session()->has($sessionIdKey)) {
             return redirect($loginPath);
         }
 

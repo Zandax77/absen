@@ -1648,8 +1648,14 @@ document.addEventListener('DOMContentLoaded', function () {
   const copyBtn = document.getElementById('btnSalinPesanAkun');
   if (copyBtn) {
     copyBtn.addEventListener('click', async function () {
-      const text = document.getElementById('share_akun_pesan').value;
-      await navigator.clipboard.writeText(text);
+      const textArea = document.getElementById('share_akun_pesan');
+      const text = textArea.value;
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        textArea.select();
+        document.execCommand('copy');
+      }
       const originalHtml = copyBtn.innerHTML;
       copyBtn.innerHTML = '<i class="bi bi-check2-all"></i> Tersalin!';
       setTimeout(() => { copyBtn.innerHTML = originalHtml; }, 1800);
