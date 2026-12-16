@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use App\Models\Admin;
 use App\Models\Petugas;
@@ -78,6 +79,45 @@ class AdminController extends Controller
         $totalBk = $bks->count();
         $totalSiswa = Siswa::count();
         $totalAbsenHariIni = Absen::whereDate('created_at', date('Y-m-d'))->count();
+        $totalAbsen7Hari = Absen::whereDate('created_at', '>=', date('Y-m-d', strtotime('-6 days')))->count();
+        $totalAbsenBulanIni = Absen::whereYear('created_at', date('Y'))
+            ->whereMonth('created_at', date('m'))
+            ->count();
+        $totalAbsenAll = Absen::count();
+        $kelasAktifHariIni = Absen::whereDate('created_at', date('Y-m-d'))
+            ->distinct('kelas')
+            ->count('kelas');
+
+        // Tren penggunaan aplikasi 14 hari terakhir
+        $trenPenggunaan = Absen::whereDate('created_at', '>=', date('Y-m-d', strtotime('-13 days')))
+            ->select(
+                DB::raw('DATE(created_at) as tanggal'),
+                DB::raw('COUNT(*) as total')
+            )
+            ->groupBy(DB::raw('DATE(created_at)'))
+            ->orderBy('tanggal', 'asc')
+            ->get();
+
+        // Top pengguna aktif yang melakukan pencatatan
+        $topOperator = Absen::whereNotNull('opr')
+            ->where('opr', '!=', '')
+            ->select(
+                'opr',
+                DB::raw('COUNT(*) as total_input'),
+                DB::raw("SUM(CASE WHEN DATE(created_at) = '" . date('Y-m-d') . "' THEN 1 ELSE 0 END) as input_hari_ini"),
+                DB::raw('MAX(created_at) as terakhir_aktif')
+            )
+            ->groupBy('opr')
+            ->orderBy('total_input', 'desc')
+            ->limit(10)
+            ->get();
+
+        // Distribusi keterangan keseluruhan
+        $distribusiKet = [
+            'S' => Absen::where('ket', 'S')->count(),
+            'I' => Absen::where('ket', 'I')->count(),
+            'A' => Absen::where('ket', 'A')->count(),
+        ];
 
         // Query Data Siswa dengan Filter & Pencarian
         $siswaQuery = Siswa::query();
@@ -118,6 +158,13 @@ class AdminController extends Controller
             'siswas',
             'daftarKelas',
             'totalAbsenHariIni',
+            'totalAbsen7Hari',
+            'totalAbsenBulanIni',
+            'totalAbsenAll',
+            'kelasAktifHariIni',
+            'trenPenggunaan',
+            'topOperator',
+            'distribusiKet',
             'currentSchoolName',
             'currentSchoolLogo',
             'currentAppTitle'

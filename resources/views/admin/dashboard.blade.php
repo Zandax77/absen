@@ -160,6 +160,11 @@
         <i class="bi bi-gear-fill"></i> <span>Pengaturan</span>
       </button>
     </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link fw-semibold btn-sm px-3 py-2 rounded-3" id="statistik-tab" data-bs-toggle="tab" data-bs-target="#tab-statistik" type="button" role="tab" title="Statistik Penggunaan Aplikasi">
+        <i class="bi bi-bar-chart-line-fill"></i> <span>Statistik</span>
+      </button>
+    </li>
   </ul>
   </div>
 
@@ -708,6 +713,96 @@
                 <small class="text-muted">Catat, ubah, dan monitoring absensi siswa lintas kelas binaan.</small>
               </a>
             </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 6: Statistik Penggunaan Aplikasi -->
+    <div class="tab-pane fade" id="tab-statistik" role="tabpanel">
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+          <div class="card p-3 h-100 text-center">
+            <div class="text-primary fs-3 mb-1"><i class="bi bi-database-check"></i></div>
+            <div class="small text-muted fw-semibold">Total Catatan</div>
+            <div class="fs-4 fw-bold">{{ $totalAbsenAll }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="card p-3 h-100 text-center">
+            <div class="text-info fs-3 mb-1"><i class="bi bi-calendar-month"></i></div>
+            <div class="small text-muted fw-semibold">Bulan Ini</div>
+            <div class="fs-4 fw-bold">{{ $totalAbsenBulanIni }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="card p-3 h-100 text-center">
+            <div class="text-warning fs-3 mb-1"><i class="bi bi-calendar-week"></i></div>
+            <div class="small text-muted fw-semibold">7 Hari Terakhir</div>
+            <div class="fs-4 fw-bold">{{ $totalAbsen7Hari }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="card p-3 h-100 text-center">
+            <div class="text-success fs-3 mb-1"><i class="bi bi-building-check"></i></div>
+            <div class="small text-muted fw-semibold">Kelas Aktif Hari Ini</div>
+            <div class="fs-4 fw-bold">{{ $kelasAktifHariIni }} <span class="fs-6 text-muted fw-normal">/ {{ $daftarKelas->count() }}</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-12 col-lg-8">
+          <div class="card p-3 p-sm-4 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-graph-up text-primary me-2"></i>Aktivitas Pencatatan (14 Hari Terakhir)</h6>
+            <div style="min-height: 240px; position: relative;">
+              <canvas id="chartAdminAktivitas"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-lg-4">
+          <div class="card p-3 p-sm-4 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-pie-chart-fill text-info me-2"></i>Distribusi Keterangan</h6>
+            <div style="min-height: 240px; position: relative;">
+              <canvas id="chartAdminDistribusi"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <h6 class="fw-bold mb-0"><i class="bi bi-trophy-fill text-warning me-2"></i>Pengguna Paling Aktif Mencatat</h6>
+          <span class="badge bg-primary-subtle">Total Akun: {{ $totalPetugas + $totalWali + $totalBk }}</span>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th class="ps-3" width="60">No</th>
+                  <th>Nama Operator / Guru</th>
+                  <th class="text-center">Hari Ini</th>
+                  <th class="text-center">Total Input</th>
+                  <th>Terakhir Aktif</th>
+                </tr>
+              </thead>
+              <tbody>
+                @forelse($topOperator as $idx => $op)
+                  <tr>
+                    <td class="ps-3 text-muted">{{ $idx + 1 }}</td>
+                    <td class="fw-semibold">{{ $op->opr }}</td>
+                    <td class="text-center"><span class="badge bg-info-subtle">{{ $op->input_hari_ini }}</span></td>
+                    <td class="text-center fw-bold">{{ $op->total_input }}</td>
+                    <td class="small text-muted">{{ $op->terakhir_aktif ? date('d/m/Y H:i', strtotime($op->terakhir_aktif)) : '-' }}</td>
+                  </tr>
+                @empty
+                  <tr>
+                    <td colspan="5" class="text-center py-4 text-muted">Belum ada aktivitas pencatatan.</td>
+                  </tr>
+                @endforelse
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -1404,6 +1499,54 @@ document.addEventListener('DOMContentLoaded', function() {
       const tab = new bootstrap.Tab(triggerEl);
       tab.show();
     }
+  }
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const actEl = document.getElementById('chartAdminAktivitas');
+  if (actEl) {
+    new Chart(actEl, {
+      type: 'bar',
+      data: {
+        labels: @json($trenPenggunaan->map(fn($r) => date('d M', strtotime($r->tanggal)))->values()),
+        datasets: [{
+          label: 'Jumlah Input Absensi',
+          data: @json($trenPenggunaan->pluck('total')->map(fn($v) => (int) $v)->values()),
+          backgroundColor: 'rgba(0, 122, 255, 0.78)',
+          borderRadius: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+
+  const distEl = document.getElementById('chartAdminDistribusi');
+  if (distEl) {
+    new Chart(distEl, {
+      type: 'doughnut',
+      data: {
+        labels: ['Sakit', 'Izin', 'Alpha'],
+        datasets: [{
+          data: [{{ (int) $distribusiKet['S'] }}, {{ (int) $distribusiKet['I'] }}, {{ (int) $distribusiKet['A'] }}],
+          backgroundColor: ['#f59e0b', '#0dcaf0', '#dc3545'],
+          borderWidth: 2,
+          borderColor: '#ffffff'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '62%',
+        plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14 } } }
+      }
+    });
   }
 });
 </script>
