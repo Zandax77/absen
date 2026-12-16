@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Validator;
 use App\Models\Admin;
 use App\Models\Petugas;
 use App\Models\Wali;
+use App\Models\Bk;
 use App\Models\Siswa;
 use App\Models\Absen;
 use App\Models\Setting;
@@ -73,6 +74,8 @@ class AdminController extends Controller
 
         $walis = Wali::orderBy('kelas', 'asc')->get();
         $totalWali = $walis->count();
+        $bks = Bk::orderBy('nama', 'asc')->get();
+        $totalBk = $bks->count();
         $totalSiswa = Siswa::count();
         $totalAbsenHariIni = Absen::whereDate('created_at', date('Y-m-d'))->count();
 
@@ -109,6 +112,8 @@ class AdminController extends Controller
             'petugasDisetujui',
             'walis',
             'totalWali',
+            'bks',
+            'totalBk',
             'totalSiswa',
             'siswas',
             'daftarKelas',
@@ -519,6 +524,14 @@ class AdminController extends Controller
     }
 
     /**
+     * Reset Password Guru BK dari Dashboard
+     */
+    public function resetBkPassword(Request $request, $id)
+    {
+        return $this->resetUserPassword($request, Bk::class, $id, 'guru BK', 'bk');
+    }
+
+    /**
      * Helper bersama untuk mereset password pengguna (Petugas / Wali)
      */
     private function resetUserPassword(Request $request, string $modelClass, $id, string $roleLabel, string $tab)
@@ -584,6 +597,175 @@ class AdminController extends Controller
 
         return redirect(url('admin') . '?tab=wali')
             ->with('success', "Akun wali kelas \"{$nama}\" berhasil dihapus!");
+    }
+
+    /**
+     * Tambah Akun Guru BK Baru dari Dashboard
+     */
+    public function storeBk(Request $request)
+    {
+        return $this->saveBk($request);
+    }
+
+    /**
+     * Perbarui Akun Guru BK dari Dashboard
+     */
+    public function updateBk(Request $request, $id)
+    {
+        return $this->saveBk($request, $id);
+    }
+
+    /**
+     * Hapus Akun Guru BK dari Dashboard
+     */
+    public function destroyBk($id)
+    {
+        $bk = Bk::findOrFail($id);
+        $nama = $bk->nama;
+        $bk->delete();
+
+        return redirect(url('admin') . '?tab=bk')
+            ->with('success', "Akun guru BK \"{$nama}\" berhasil dihapus!");
+    }
+
+    /**
+     * Import Guru BK data from Excel (.xlsx/.xls) or CSV file.
+     * Expected columns: kode,nama,kelas,sandi
+     */
+    public function importBk(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:xlsx,xls,csv,txt',
+        ], [
+            'file.required' => 'Silakan pilih file Excel atau CSV terlebih dahulu.',
+            'file.mimes'    => 'Format file harus berupa .xlsx, .xls, .csv, atau .txt.',
+        ]);
+
+        try {
+            $rows = $this->parseRowsFromFile($request->file('file'));
+        } catch (\Throwable $e) {
+            return redirect(url('admin') . '?tab=bk')
+                ->with('error', 'Gagal membaca file yang diunggah. Pastikan format Excel/CSV valid.');
+        }
+
+        if (empty($rows)) {
+            return redirect(url('admin') . '?tab=bk')
+                ->with('error', 'File yang diunggah kosong.');
+        }
+
+        $headerMap = $this->buildHeaderMap($rows[0], ['password' => 'sandi', 'kelas_binaan' => 'kelas']);
+        $required = ['kode', 'nama', 'sandi'];
+        foreach ($required as $col) {
+            if (!array_key_exists($col, $headerMap)) {
+                return redirect(url('admin') . '?tab=bk')
+                    ->with('error', "Kolom header wajib '$col' tidak ditemukan di file.");
+            }
+        }
+
+        $inserted = 0;
+        $skipped = 0;
+        for ($i = 1; $i < count($rows); $i++) {
+            $row = $rows[$i];
+            $kode  = trim((string) ($row[$headerMap['kode']] ?? ''));
+            $nama  = trim((string) ($row[$headerMap['nama']] ?? ''));
+            $kelasRaw = array_key_exists('kelas', $headerMap) ? trim((string) ($row[$headerMap['kelas']] ?? '')) : '';
+            $sandi = trim((string) ($row[$headerMap['sandi']] ?? ''));
+
+            if ($kode === '' || $nama === '') {
+                $skipped++;
+                continue;
+            }
+
+            $existing = Bk::where('kode', $kode)->first();
+            if ($sandi === '' && !$existing) {
+                $skipped++;
+                continue;
+            }
+
+            $kelasList = array_values(array_filter(array_map('trim', preg_split('/[;,|]+/', $kelasRaw)), fn ($v) => $v !== ''));
+            $payload = [
+                'nama'  => $nama,
+                'kelas' => implode(', ', $kelasList),
+                'sandi' => $sandi !== '' ? Hash::make($sandi) : $existing->sandi,
+            ];
+
+            Bk::updateOrCreate(['kode' => $kode], $payload);
+            $inserted++;
+        }
+
+        $message = "Berhasil mengimpor $inserted data guru BK.";
+        if ($skipped > 0) {
+            $message .= " ($skipped baris dilewati karena data tidak lengkap.)";
+        }
+
+        return redirect(url('admin') . '?tab=bk')->with('success', $message);
+    }
+
+    /**
+     * Unduh Template CSV Guru BK
+     */
+    public function downloadTemplateBk()
+    {
+        $csv = "kode,nama,kelas,sandi\n"
+             . "BK_01,Dra. Siti Aminah,\"XIRPL 1, XIRPL 2\",bk12345\n"
+             . "BK_02,Budi Hartono S.Pd.,\"XRPL 1; XRPL 2\",bk12345\n";
+
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="template_guru_bk.csv"',
+        ]);
+    }
+
+    private function saveBk(Request $request, $id = null)
+    {
+        $existing = $id !== null ? Bk::findOrFail($id) : null;
+
+        $rules = [
+            'kode' => 'required|string|max:100|unique:bks,kode' . ($existing ? ',' . $existing->id : ''),
+            'nama' => 'required|string|max:255',
+        ];
+        if (!$existing) {
+            $rules['sandi'] = 'required|string|min:6';
+        }
+
+        $validator = Validator::make($request->all(), $rules, [
+            'kode.required'  => 'Kode pengguna wajib diisi.',
+            'kode.unique'    => 'Kode pengguna sudah digunakan akun Guru BK lain.',
+            'nama.required'  => 'Nama lengkap wajib diisi.',
+            'sandi.required' => 'Kata sandi wajib diisi.',
+            'sandi.min'      => 'Kata sandi minimal 6 karakter.',
+        ]);
+
+        if ($validator->fails()) {
+            return redirect(url('admin') . '?tab=bk')
+                ->withErrors($validator)
+                ->withInput();
+        }
+
+        $kelasInput = $request->input('kelas_list', []);
+        if (!is_array($kelasInput)) {
+            $kelasInput = preg_split('/[;,|]+/', (string) $kelasInput);
+        }
+        $kelasClean = array_values(array_filter(array_map('trim', $kelasInput), fn ($v) => $v !== ''));
+
+        $payload = [
+            'kode'  => trim($request->kode),
+            'nama'  => trim($request->nama),
+            'kelas' => implode(', ', $kelasClean),
+        ];
+        if (!$existing) {
+            $payload['sandi'] = Hash::make($request->sandi);
+        }
+
+        if ($existing) {
+            $existing->update($payload);
+            return redirect(url('admin') . '?tab=bk')
+                ->with('success', "Akun guru BK \"{$existing->nama}\" berhasil diperbarui!");
+        }
+
+        $created = Bk::create($payload);
+        return redirect(url('admin') . '?tab=bk')
+            ->with('success', "Akun guru BK \"{$created->nama}\" berhasil ditambahkan!");
     }
 
     /**

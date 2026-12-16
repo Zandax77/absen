@@ -134,6 +134,12 @@
       </button>
     </li>
     <li class="nav-item" role="presentation">
+      <button class="nav-link fw-semibold" id="bk-tab" data-bs-toggle="tab" data-bs-target="#tab-bk" type="button" role="tab">
+        <i class="bi bi-heart-pulse-fill me-1"></i> Data Guru BK
+        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill ms-1">{{ $totalBk }}</span>
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
       <button class="nav-link fw-semibold" id="siswa-tab" data-bs-toggle="tab" data-bs-target="#tab-siswa" type="button" role="tab">
         <i class="bi bi-people-fill me-1"></i> Kelola Data Siswa
         <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill ms-1">{{ $totalSiswa }}</span>
@@ -348,6 +354,107 @@
                         </button>
                         <button type="button" class="btn btn-success btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#modalUnggahWali">
                           <i class="bi bi-cloud-arrow-up-fill me-1"></i> Unggah Data Wali (Excel / CSV)
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                @endforelse
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2B: Data Guru BK -->
+    <div class="tab-pane fade" id="tab-bk" role="tabpanel">
+      <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            <h5 class="fw-bold mb-0 text-dark">Daftar Akun Guru BK</h5>
+            <small class="text-muted">Kelola akun guru BK (tambah, ubah kelas binaan, hapus, unggah massal, dan reset password)</small>
+          </div>
+          <div class="d-flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-success btn-sm fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalUnggahBk">
+              <i class="bi bi-cloud-arrow-up-fill me-1"></i> Unggah Data Guru BK
+            </button>
+            <button type="button" class="btn btn-primary btn-sm fw-semibold shadow-sm"
+              data-mode="create"
+              data-url="{{ route('admin.bk.store') }}"
+              onclick="bukaModalBk(this)">
+              <i class="bi bi-person-plus-fill me-1"></i> Tambah Guru BK
+            </button>
+          </div>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="ps-3" width="60">No</th>
+                  <th>Nama Guru BK</th>
+                  <th>Kelas Binaan</th>
+                  <th>Kode Pengguna</th>
+                  <th class="text-center" width="270">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                @forelse($bks as $index => $b)
+                  <tr>
+                    <td class="ps-3 text-muted">{{ $index + 1 }}</td>
+                    <td class="fw-semibold text-dark">{{ $b->nama }}</td>
+                    <td>
+                      @if(count($b->kelas_list) > 0)
+                        <div class="d-flex flex-wrap gap-1">
+                          @foreach($b->kelas_list as $klsItem)
+                            <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">{{ $klsItem }}</span>
+                          @endforeach
+                        </div>
+                      @else
+                        <span class="badge bg-secondary-subtle text-secondary border">Semua Kelas</span>
+                      @endif
+                    </td>
+                    <td><code>{{ $b->kode }}</code></td>
+                    <td class="text-center">
+                      <div class="d-flex flex-column flex-sm-row gap-1 justify-content-center btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-outline-primary" title="Edit Akun Guru BK"
+                          data-mode="edit"
+                          data-url="{{ route('admin.bk.update', $b->id) }}"
+                          data-nama="{{ $b->nama }}"
+                          data-kelas="{{ $b->kelas }}"
+                          data-kode="{{ $b->kode }}"
+                          onclick="bukaModalBk(this)">
+                          <i class="bi bi-pencil-square me-1"></i> Edit
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" title="Reset Password Guru BK"
+                          data-url="{{ route('admin.bk.resetPassword', $b->id) }}"
+                          data-nama="{{ $b->nama }}"
+                          data-role="Guru BK"
+                          data-kelas="{{ $b->kelas ?: 'Semua Kelas' }}"
+                          data-kode="{{ $b->kode }}"
+                          onclick="bukaModalResetPassword(this)">
+                          <i class="bi bi-key-fill me-1"></i> Reset
+                        </button>
+                        <a href="{{ route('admin.bk.destroy', $b->id) }}" class="btn btn-outline-danger" title="Hapus Akun Guru BK" onclick="return confirm('Hapus permanen akun guru BK \'{{ addslashes($b->nama) }}\'?')">
+                          <i class="bi bi-trash"></i>
+                        </a>
+                      </div>
+                    </td>
+                  </tr>
+                @empty
+                  <tr>
+                    <td colspan="5" class="text-center py-5 text-muted">
+                      <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                      <div class="mb-3">Belum ada data guru BK.</div>
+                      <div class="d-flex justify-content-center gap-2 flex-wrap">
+                        <button type="button" class="btn btn-primary btn-sm fw-semibold"
+                          data-mode="create"
+                          data-url="{{ route('admin.bk.store') }}"
+                          onclick="bukaModalBk(this)">
+                          <i class="bi bi-person-plus-fill me-1"></i> Tambah Guru BK
+                        </button>
+                        <button type="button" class="btn btn-success btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#modalUnggahBk">
+                          <i class="bi bi-cloud-arrow-up-fill me-1"></i> Unggah Data Guru BK (Excel / CSV)
                         </button>
                       </div>
                     </td>
@@ -591,6 +698,14 @@
                 <div class="fs-2 text-info mb-2"><i class="bi bi-person-workspace"></i></div>
                 <h6 class="fw-bold text-dark mb-1">Portal Wali Kelas</h6>
                 <small class="text-muted">Halaman pemantauan dan input absensi khusus bimbingan wali kelas.</small>
+              </a>
+            </div>
+
+            <div class="col-12 col-md-6 col-lg-3">
+              <a href="{{ url('bk') }}" target="_blank" class="card text-decoration-none border h-100 p-3 shadow-none hover-shadow">
+                <div class="fs-2 text-danger mb-2"><i class="bi bi-heart-pulse-fill"></i></div>
+                <h6 class="fw-bold text-dark mb-1">Portal Guru BK</h6>
+                <small class="text-muted">Catat, ubah, dan monitoring absensi siswa lintas kelas binaan.</small>
               </a>
             </div>
           </div>
@@ -975,6 +1090,103 @@
   </div>
 </div>
 
+<!-- Modal Unggah Data Guru BK (Excel / CSV) -->
+<div class="modal fade" id="modalUnggahBk" tabindex="-1" aria-labelledby="modalUnggahBkLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <form action="{{ route('admin.bk.import') }}" method="POST" enctype="multipart/form-data">
+        @csrf
+        <div class="modal-header bg-light">
+          <h5 class="modal-title fw-bold" id="modalUnggahBkLabel">
+            <i class="bi bi-file-earmark-excel-fill text-success me-2"></i>Unggah Data Guru BK
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <span class="small text-muted">Unduh format template terlebih dahulu:</span>
+            <a href="{{ route('admin.template.bk') }}" class="btn btn-outline-success btn-sm fw-semibold">
+              <i class="bi bi-file-earmark-spreadsheet me-1"></i> Template .CSV
+            </a>
+          </div>
+
+          <div class="mb-3">
+            <label for="unggah_bk_file" class="form-label fw-semibold small">Pilih Berkas Excel / CSV <span class="text-danger">*</span></label>
+            <input type="file" name="file" id="unggah_bk_file" class="form-control" accept=".xlsx,.xls,.csv,.txt" required>
+            <div class="form-text">Mendukung format <code>.xlsx</code>, <code>.xls</code>, dan <code>.csv</code>.</div>
+          </div>
+
+          <div class="p-3 bg-light rounded border small">
+            <span class="fw-bold d-block mb-1">Format Kolom:</span>
+            <code>kode, nama, kelas, sandi</code>
+            <div class="mt-2 text-muted">
+              Contoh: <code>BK_01, Dra. Siti Aminah, "XIRPL 1, XIRPL 2", bk12345</code><br>
+              Pisahkan beberapa kelas dengan koma (<code>,</code>) atau titik koma (<code>;</code>). Kosongkan <code>kelas</code> jika membina semua kelas.
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-success btn-sm fw-semibold">
+            <i class="bi bi-cloud-arrow-up me-1"></i> Unggah &amp; Simpan Guru BK
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Tambah / Edit Akun Guru BK -->
+<div class="modal fade" id="modalKelolaBk" tabindex="-1" aria-labelledby="modalKelolaBkLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <form id="formKelolaBk" method="POST">
+        @csrf
+        <div class="modal-header bg-light">
+          <h5 class="modal-title fw-bold" id="modalKelolaBkLabel">
+            <i class="bi bi-heart-pulse-fill text-primary me-2"></i><span id="bk_modal_title">Tambah Guru BK</span>
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label for="bk_nama" class="form-label fw-semibold small">Nama Lengkap <span class="text-danger">*</span></label>
+            <input type="text" name="nama" id="bk_nama" class="form-control" placeholder="Contoh: Dra. Siti Aminah" required>
+          </div>
+          <div class="mb-3">
+            <label for="bk_kode" class="form-label fw-semibold small">Kode Pengguna <span class="text-danger">*</span></label>
+            <input type="text" name="kode" id="bk_kode" class="form-control" placeholder="Contoh: BK_01" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Kelas Binaan (bisa pilih lebih dari satu)</label>
+            <div class="border rounded p-2 bg-light" style="max-height: 170px; overflow-y: auto;">
+              @forelse($daftarKelas as $kls)
+                <div class="form-check">
+                  <input class="form-check-input bk-kelas-checkbox" type="checkbox" name="kelas_list[]" value="{{ $kls }}" id="bk_kls_{{ $loop->index }}">
+                  <label class="form-check-label small" for="bk_kls_{{ $loop->index }}">{{ $kls }}</label>
+                </div>
+              @empty
+                <small class="text-muted">Belum ada data kelas.</small>
+              @endforelse
+            </div>
+            <div class="form-text">Kosongkan semua centang jika Guru BK memantau seluruh kelas.</div>
+          </div>
+          <div class="mb-1" id="bk_sandi_wrapper">
+            <label for="bk_sandi" class="form-label fw-semibold small">Kata Sandi <span class="text-danger">*</span></label>
+            <input type="password" name="sandi" id="bk_sandi" class="form-control" minlength="6" placeholder="Minimal 6 karakter">
+          </div>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary btn-sm fw-semibold">
+            <i class="bi bi-check-lg me-1"></i> <span id="bk_submit_label">Simpan Akun</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
 <!-- Modal Tambah / Edit Akun Pengguna (Petugas Kelas / Wali Kelas) -->
 <div class="modal fade" id="modalKelolaPengguna" tabindex="-1" aria-labelledby="modalKelolaPenggunaLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
@@ -1146,6 +1358,39 @@ function bukaModalPengguna(el) {
   }
 
   const modal = new bootstrap.Modal(document.getElementById('modalKelolaPengguna'));
+  modal.show();
+}
+
+function bukaModalBk(el) {
+  const mode = el.getAttribute('data-mode');
+  document.getElementById('formKelolaBk').action = el.getAttribute('data-url');
+  document.getElementById('bk_modal_title').textContent = mode === 'create' ? 'Tambah Guru BK' : 'Edit Guru BK';
+  document.getElementById('bk_submit_label').textContent = mode === 'create' ? 'Simpan Akun' : 'Simpan Perubahan';
+
+  document.getElementById('bk_nama').value = mode === 'edit' ? (el.getAttribute('data-nama') || '') : '';
+  document.getElementById('bk_kode').value = mode === 'edit' ? (el.getAttribute('data-kode') || '') : '';
+
+  const selectedRaw = mode === 'edit' ? (el.getAttribute('data-kelas') || '') : '';
+  const selectedSet = new Set(selectedRaw.split(/[;,|]+/).map(s => s.trim()).filter(Boolean));
+  document.querySelectorAll('.bk-kelas-checkbox').forEach(cb => {
+    cb.checked = selectedSet.has(cb.value);
+  });
+
+  const sandiWrapper = document.getElementById('bk_sandi_wrapper');
+  const sandiInput = document.getElementById('bk_sandi');
+  if (mode === 'create') {
+    sandiWrapper.style.display = '';
+    sandiInput.disabled = false;
+    sandiInput.required = true;
+    sandiInput.value = '';
+  } else {
+    sandiWrapper.style.display = 'none';
+    sandiInput.disabled = true;
+    sandiInput.required = false;
+    sandiInput.value = '';
+  }
+
+  const modal = new bootstrap.Modal(document.getElementById('modalKelolaBk'));
   modal.show();
 }
 

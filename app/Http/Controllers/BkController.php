@@ -1,0 +1,270 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Absen;
+use App\Models\Bk;
+use App\Models\Siswa;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+
+class BkController extends Controller
+{
+    public function loginForm(Request $request)
+    {
+        if ($request->session()->has('bk_id')) {
+            return redirect('infoBk');
+        }
+        return view('bk.login');
+    }
+
+    public function login(Request $request)
+    {
+        $kode = trim((string) $request->kode);
+        $sandi = (string) $request->sandi;
+
+        $bk = Bk::where('kode', $kode)->first();
+        $authenticated = false;
+
+        if ($bk) {
+            if (Hash::check($sandi, $bk->sandi)) {
+                $authenticated = true;
+            } elseif ($bk->sandi === $sandi) {
+                $authenticated = true;
+                $bk->update(['sandi' => Hash::make($sandi)]);
+            }
+        }
+
+        if (!$authenticated) {
+            return redirect('bk')->with('error', 'Kode pengguna atau kata sandi Guru BK salah.');
+        }
+
+        $request->session()->put([
+            'bk_id'   => $bk->id,
+            'bk_nama' => $bk->nama,
+            'bk_kode' => $bk->kode,
+        ]);
+
+        return redirect('infoBk');
+    }
+
+    public function logout(Request $request)
+    {
+        $request->session()->forget(['bk_id', 'bk_nama', 'bk_kode']);
+        return redirect('bk');
+    }
+
+    private function getAllowedClasses(Bk $bk): array
+    {
+        $assigned = $bk->kelas_list;
+        if (!empty($assigned)) {
+            return $assigned;
+        }
+
+        return Siswa::select('kelas')
+            ->whereNotNull('kelas')
+            ->where('kelas', '!=', '')
+            ->distinct()
+            ->orderBy('kelas', 'asc')
+            ->pluck('kelas')
+            ->toArray();
+    }
+
+    public function dashboard(Request $request)
+    {
+        date_default_timezone_set('Asia/Jakarta');
+
+        $bkId = $request->session()->get('bk_id');
+        $bk = $bkId ? Bk::find($bkId) : null;
+        if (!$bk) {
+            $request->session()->forget(['bk_id', 'bk_nama', 'bk_kode']);
+            return redirect('bk');
+        }
+
+        $allowedClasses = $this->getAllowedClasses($bk);
+        $selectedKelas = trim((string) $request->query('kelas', ''));
+        if ($selectedKelas !== '' && !in_array($selectedKelas, $allowedClasses, true)) {
+            $selectedKelas = '';
+        }
+
+        $filterClasses = $selectedKelas !== '' ? [$selectedKelas] : $allowedClasses;
+
+        $defaultAwal = date('Y-m-01');
+        $defaultAkhir = date('Y-m-d');
+        $validDate = static function ($value) {
+            $d = \DateTime::createFromFormat('Y-m-d', (string) $value);
+            return $d && $d->format('Y-m-d') === $value;
+        };
+
+        $awalInput = $request->query('awal', $defaultAwal);
+        $akhirInput = $request->query('akhir', $defaultAkhir);
+        $awal = $validDate($awalInput) ? $awalInput : $defaultAwal;
+        $akhir = $validDate($akhirInput) ? $akhirInput : $defaultAkhir;
+        if ($awal > $akhir) {
+            [$awal, $akhir] = [$akhir, $awal];
+        }
+
+        $tglHariIni = date('d/m/Y');
+
+        $absenHariIni = empty($filterClasses)
+            ? collect()
+            : Absen::whereIn('absens.kelas', $filterClasses)
+                ->where('absens.tgl', $tglHariIni)
+                ->join('siswas', 'siswas.nis', '=', 'absens.nis')
+                ->select('absens.id', 'siswas.nama', 'siswas.nis', 'absens.kelas', 'absens.ket', 'absens.opr')
+                ->orderBy('absens.kelas', 'asc')
+                ->orderBy('siswas.nama', 'asc')
+                ->get();
+
+        $siswaList = empty($allowedClasses)
+            ? collect()
+            : Siswa::whereIn('kelas', $allowedClasses)
+                ->orderBy('kelas', 'asc')
+                ->orderBy('nama', 'asc')
+                ->get()
+                ->map(function ($s) {
+                    return [
+                        'nis'  => $s->nis,
+                        'nama' => $s->nama . ' (' . $s->kelas . ')',
+                    ];
+                });
+
+        $monitoringSiswa = empty($filterClasses)
+            ? collect()
+            : Siswa::whereIn('siswas.kelas', $filterClasses)
+                ->leftJoin('absens', function ($join) use ($awal, $akhir, $filterClasses) {
+                    $join->on('siswas.nis', '=', 'absens.nis')
+                        ->whereIn('absens.kelas', $filterClasses)
+                        ->whereBetween(DB::raw('DATE(absens.created_at)'), [$awal, $akhir]);
+                })
+                ->select(
+                    'siswas.nis',
+                    'siswas.nama',
+                    'siswas.kelas',
+                    DB::raw("COALESCE(SUM(CASE WHEN absens.ket = 'S' THEN 1 ELSE 0 END), 0) as total_s"),
+                    DB::raw("COALESCE(SUM(CASE WHEN absens.ket = 'I' THEN 1 ELSE 0 END), 0) as total_i"),
+                    DB::raw("COALESCE(SUM(CASE WHEN absens.ket = 'A' THEN 1 ELSE 0 END), 0) as total_a")
+                )
+                ->groupBy('siswas.nis', 'siswas.nama', 'siswas.kelas')
+                ->orderByRaw("(COALESCE(SUM(CASE WHEN absens.ket IN ('S','I','A') THEN 1 ELSE 0 END), 0)) DESC")
+                ->orderBy('siswas.kelas', 'asc')
+                ->orderBy('siswas.nama', 'asc')
+                ->get();
+
+        $rekapPerKelas = empty($filterClasses)
+            ? collect()
+            : Absen::whereIn('kelas', $filterClasses)
+                ->whereBetween(DB::raw('DATE(created_at)'), [$awal, $akhir])
+                ->select(
+                    'kelas',
+                    DB::raw("COALESCE(SUM(CASE WHEN ket = 'S' THEN 1 ELSE 0 END), 0) as total_s"),
+                    DB::raw("COALESCE(SUM(CASE WHEN ket = 'I' THEN 1 ELSE 0 END), 0) as total_i"),
+                    DB::raw("COALESCE(SUM(CASE WHEN ket = 'A' THEN 1 ELSE 0 END), 0) as total_a")
+                )
+                ->groupBy('kelas')
+                ->orderBy('kelas', 'asc')
+                ->get();
+
+        $trenHarian = empty($filterClasses)
+            ? collect()
+            : Absen::whereIn('kelas', $filterClasses)
+                ->whereBetween(DB::raw('DATE(created_at)'), [$awal, $akhir])
+                ->select(
+                    DB::raw('DATE(created_at) as tanggal'),
+                    DB::raw("COALESCE(SUM(CASE WHEN ket = 'S' THEN 1 ELSE 0 END), 0) as total_s"),
+                    DB::raw("COALESCE(SUM(CASE WHEN ket = 'I' THEN 1 ELSE 0 END), 0) as total_i"),
+                    DB::raw("COALESCE(SUM(CASE WHEN ket = 'A' THEN 1 ELSE 0 END), 0) as total_a")
+                )
+                ->groupBy(DB::raw('DATE(created_at)'))
+                ->orderBy('tanggal', 'asc')
+                ->get();
+
+        return view('bk.dashboard', compact(
+            'bk',
+            'allowedClasses',
+            'selectedKelas',
+            'awal',
+            'akhir',
+            'absenHariIni',
+            'siswaList',
+            'monitoringSiswa',
+            'rekapPerKelas',
+            'trenHarian'
+        ));
+    }
+
+    public function simpanAbsen(Request $request)
+    {
+        date_default_timezone_set('Asia/Jakarta');
+
+        $bkId = $request->session()->get('bk_id');
+        $bk = $bkId ? Bk::find($bkId) : null;
+        if (!$bk) {
+            return redirect('bk');
+        }
+
+        $request->validate([
+            'nis' => 'required|string',
+            'ket' => 'required|in:A,I,S',
+        ]);
+
+        $allowedClasses = $this->getAllowedClasses($bk);
+        $siswa = Siswa::where('nis', $request->nis)->whereIn('kelas', $allowedClasses)->first();
+        if (!$siswa) {
+            return redirect('infoBk')->with('error', 'Siswa tidak ditemukan di kelas binaan Anda.');
+        }
+
+        $tgl = date('d/m/Y');
+        $exists = Absen::where('nis', $siswa->nis)->where('tgl', $tgl)->exists();
+        if ($exists) {
+            return redirect('infoBk')->with('error', "Siswa \"{$siswa->nama}\" sudah tercatat tidak hadir hari ini.");
+        }
+
+        Absen::create([
+            'tgl'   => $tgl,
+            'kelas' => $siswa->kelas,
+            'nis'   => $siswa->nis,
+            'ket'   => $request->ket,
+            'opr'   => $bk->nama . ' (BK)',
+        ]);
+
+        return redirect('infoBk')->with('success', "Ketidakhadiran \"{$siswa->nama}\" berhasil dicatat.");
+    }
+
+    public function updateAbsen(Request $request, $id)
+    {
+        $bkId = $request->session()->get('bk_id');
+        $bk = $bkId ? Bk::find($bkId) : null;
+        if (!$bk) {
+            return redirect('bk');
+        }
+
+        $request->validate([
+            'ket' => 'required|in:A,I,S',
+        ]);
+
+        $allowedClasses = $this->getAllowedClasses($bk);
+        Absen::where('id', $id)
+            ->whereIn('kelas', $allowedClasses)
+            ->update(['ket' => $request->ket]);
+
+        return redirect('infoBk')->with('success', 'Keterangan absensi siswa berhasil diperbarui.');
+    }
+
+    public function hapusAbsen(Request $request, $id)
+    {
+        $bkId = $request->session()->get('bk_id');
+        $bk = $bkId ? Bk::find($bkId) : null;
+        if (!$bk) {
+            return redirect('bk');
+        }
+
+        $allowedClasses = $this->getAllowedClasses($bk);
+        Absen::where('id', $id)
+            ->whereIn('kelas', $allowedClasses)
+            ->delete();
+
+        return redirect('infoBk')->with('success', 'Data ketidakhadiran siswa berhasil dihapus.');
+    }
+}

@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\BkController;
 use App\Http\Controllers\Kendali;
 
 // Home & Umum
@@ -30,6 +31,15 @@ Route::post('simpanAbsenKelasWali', [Kendali::class, 'simpanAbsenKelasWali']);
 Route::get('hapusAbsen/{id}', [Kendali::class, 'hapusAbsen']);
 Route::get('editAbsen/{id}', [Kendali::class, 'editAbsen']);
 Route::post('updateAbsen/{id}', [Kendali::class, 'ubahAbsen']);
+
+// Guru BK
+Route::get('bk', [BkController::class, 'loginForm']);
+Route::post('prosesLoginBk', [BkController::class, 'login']);
+Route::get('logoutBk', [BkController::class, 'logout']);
+Route::get('infoBk', [BkController::class, 'dashboard']);
+Route::post('simpanAbsenBk', [BkController::class, 'simpanAbsen']);
+Route::post('updateAbsenBk/{id}', [BkController::class, 'updateAbsen']);
+Route::get('hapusAbsenBk/{id}', [BkController::class, 'hapusAbsen']);
 
 // Rekap Harian
 Route::post('rekapHarian', [Kendali::class, 'rekapHarian']);
@@ -60,6 +70,14 @@ Route::middleware(['admin'])->group(function () {
     Route::post('admin/wali', [AdminController::class, 'storeWali'])->name('admin.wali.store');
     Route::post('admin/wali/{id}/update', [AdminController::class, 'updateWali'])->name('admin.wali.update');
     Route::get('admin/wali/{id}/delete', [AdminController::class, 'destroyWali'])->name('admin.wali.destroy');
+
+    // Manajemen Akun Guru BK (CRUD & Import di Dashboard)
+    Route::post('admin/bk', [AdminController::class, 'storeBk'])->name('admin.bk.store');
+    Route::post('admin/bk/{id}/update', [AdminController::class, 'updateBk'])->name('admin.bk.update');
+    Route::get('admin/bk/{id}/delete', [AdminController::class, 'destroyBk'])->name('admin.bk.destroy');
+    Route::post('admin/bk/import', [AdminController::class, 'importBk'])->name('admin.bk.import');
+    Route::get('admin/template/bk', [AdminController::class, 'downloadTemplateBk'])->name('admin.template.bk');
+    Route::post('admin/bk/{id}/reset-password', [AdminController::class, 'resetBkPassword'])->name('admin.bk.resetPassword');
 
     // Manajemen Siswa (CRUD)
     Route::post('admin/siswa', [AdminController::class, 'storeSiswa'])->name('admin.siswa.store');
