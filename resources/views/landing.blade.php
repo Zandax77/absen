@@ -42,6 +42,10 @@
             </div>
         </a>
         <div class="d-flex align-items-center gap-2">
+            <a href="{{ url('petunjuk') }}" class="btn btn-light btn-sm" title="Petunjuk Penggunaan">
+                <i class="bi bi-book-half text-info"></i>
+                <span class="d-none d-sm-inline">Petunjuk</span>
+            </a>
             <a href="{{ url('rekapAbsen') }}" class="btn btn-light btn-sm" title="Rekap Realtime">
                 <i class="bi bi-graph-up-arrow text-primary"></i>
                 <span class="d-none d-sm-inline">Rekap</span>
@@ -80,6 +84,9 @@
                 </a>
                 <a href="{{ url('bk') }}" class="btn btn-light px-4 py-2">
                     <i class="bi bi-heart-pulse-fill text-danger"></i> Guru BK
+                </a>
+                <a href="{{ url('petunjuk') }}" class="btn btn-light px-4 py-2">
+                    <i class="bi bi-book-half text-primary"></i> Petunjuk
                 </a>
             </div>
         </div>

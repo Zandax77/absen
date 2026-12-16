@@ -9,6 +9,7 @@ use App\Http\Controllers\Kendali;
 Route::get('', [Kendali::class, 'index']);
 Route::get('logout', [Kendali::class, 'logout']);
 Route::get('info', [Kendali::class, 'info']);
+Route::view('petunjuk', 'petunjuk');
 Route::redirect('rekapAbsen', '/rekapAbsen/');
 
 // Petugas Absensi Kelas
