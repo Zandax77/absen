@@ -66,6 +66,8 @@
         </div>
     @endif
 
+    @include('partials.webpush-optin')
+
     @include('partials.class-report-status', [
         'statusPelaporanKelas' => $statusPelaporanKelas,
         'tanggalLabel' => $tanggalFormatted,
@@ -124,12 +126,32 @@
                             <span>{{ $item->nis }}</span>
                             <span>&bull; {{ $item->opr }}</span>
                         </div>
+                        @if(!empty($item->bukti_izin) || !empty($item->alasan_perubahan) || !empty($item->bukti_perubahan))
+                            <div class="small mb-2 d-flex flex-column gap-1">
+                                @if(!empty($item->bukti_izin))
+                                    <a href="{{ asset($item->bukti_izin) }}" target="_blank" class="text-info-emphasis text-decoration-none">
+                                        <i class="bi bi-paperclip"></i> Bukti Surat Izin
+                                    </a>
+                                @endif
+                                @if(!empty($item->alasan_perubahan))
+                                    <span class="text-muted"><i class="bi bi-chat-left-text"></i> Alasan ubah: {{ $item->alasan_perubahan }}</span>
+                                @endif
+                                @if(!empty($item->bukti_perubahan))
+                                    <a href="{{ asset($item->bukti_perubahan) }}" target="_blank" class="text-primary text-decoration-none">
+                                        <i class="bi bi-file-earmark-check"></i> Bukti Perubahan
+                                    </a>
+                                @endif
+                            </div>
+                        @endif
                         <div class="d-flex gap-2">
                             <button type="button"
                                     class="btn btn-light btn-sm text-primary border flex-fill btn-edit-absen-bk"
                                     data-id="{{ $item->id }}"
                                     data-nama="{{ $item->nama }} ({{ $item->kelas }})"
                                     data-ket="{{ $item->ket }}"
+                                    data-alasan="{{ $item->alasan_perubahan ?? '' }}"
+                                    data-bukti-izin="{{ !empty($item->bukti_izin) ? asset($item->bukti_izin) : '' }}"
+                                    data-bukti-perubahan="{{ !empty($item->bukti_perubahan) ? asset($item->bukti_perubahan) : '' }}"
                                     data-bs-toggle="modal"
                                     data-bs-target="#modalEditAbsenBk">
                                 <i class="bi bi-pencil-square me-1"></i> Ubah
@@ -168,6 +190,23 @@
                                 <td>
                                     <div class="fw-bold">{{ $item->nama }}</div>
                                     <small class="text-muted">{{ $item->nis }} &bull; Dicatat: {{ $item->opr }}</small>
+                                    @if(!empty($item->bukti_izin) || !empty($item->alasan_perubahan) || !empty($item->bukti_perubahan))
+                                        <div class="mt-1 d-flex flex-wrap align-items-center gap-2 small">
+                                            @if(!empty($item->bukti_izin))
+                                                <a href="{{ asset($item->bukti_izin) }}" target="_blank" class="badge bg-info-subtle text-info-emphasis border border-info-subtle text-decoration-none">
+                                                    <i class="bi bi-paperclip"></i> Bukti Surat Izin
+                                                </a>
+                                            @endif
+                                            @if(!empty($item->alasan_perubahan))
+                                                <span class="text-muted"><i class="bi bi-chat-left-text"></i> {{ $item->alasan_perubahan }}</span>
+                                            @endif
+                                            @if(!empty($item->bukti_perubahan))
+                                                <a href="{{ asset($item->bukti_perubahan) }}" target="_blank" class="badge bg-primary-subtle text-primary border border-primary-subtle text-decoration-none">
+                                                    <i class="bi bi-file-earmark-check"></i> Bukti Perubahan
+                                                </a>
+                                            @endif
+                                        </div>
+                                    @endif
                                 </td>
                                 <td><span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ $item->kelas }}</span></td>
                                 <td class="text-center">
@@ -186,6 +225,9 @@
                                                 data-id="{{ $item->id }}"
                                                 data-nama="{{ $item->nama }} ({{ $item->kelas }})"
                                                 data-ket="{{ $item->ket }}"
+                                                data-alasan="{{ $item->alasan_perubahan ?? '' }}"
+                                                data-bukti-izin="{{ !empty($item->bukti_izin) ? asset($item->bukti_izin) : '' }}"
+                                                data-bukti-perubahan="{{ !empty($item->bukti_perubahan) ? asset($item->bukti_perubahan) : '' }}"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#modalEditAbsenBk">
                                             <i class="bi bi-pencil-square"></i> Ubah
@@ -408,7 +450,7 @@
                 <h5 class="modal-title fw-bold">Catat Ketidakhadiran Siswa</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form action="{{ url('simpanAbsenBk') }}" method="POST" novalidate>
+            <form action="{{ url('simpanAbsenBk') }}" method="POST" enctype="multipart/form-data" novalidate>
                 @csrf
                 <input type="hidden" name="tgl" value="{{ $tanggal }}">
                 <div class="modal-body p-4">
@@ -432,6 +474,12 @@
                             <label class="btn btn-outline-warning flex-fill" for="bk_ket_s">Sakit</label>
                         </div>
                     </div>
+
+                    <div class="mt-3 d-none" id="bkAddBuktiIzinGroup">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Bukti Surat Izin (Opsional)</label>
+                        <input type="file" name="bukti_izin" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.webp,.pdf">
+                        <small class="text-muted">Format JPG, PNG, WEBP, atau PDF (maks. 2MB).</small>
+                    </div>
                 </div>
                 <div class="modal-footer border-0">
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
@@ -450,7 +498,7 @@
                 <h5 class="modal-title fw-bold">Ubah Keterangan Absensi</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="formEditAbsenBk" method="POST">
+            <form id="formEditAbsenBk" method="POST" enctype="multipart/form-data">
                 @csrf
                 <input type="hidden" name="tgl" value="{{ $tanggal }}">
                 <div class="modal-body p-4">
@@ -471,6 +519,29 @@
                             <label class="btn btn-outline-warning flex-fill" for="bk_edit_ket_s">Sakit</label>
                         </div>
                     </div>
+
+                    <div class="mt-3 d-none" id="bkEditBuktiIzinGroup">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Bukti Surat Izin (Opsional)</label>
+                        <input type="file" name="bukti_izin" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.webp,.pdf">
+                        <div class="d-flex justify-content-between align-items-center mt-1">
+                            <small class="text-muted">Format JPG, PNG, WEBP, atau PDF (maks. 2MB).</small>
+                            <a href="#" id="bkEditBuktiIzinLink" target="_blank" class="small text-primary d-none">Lihat bukti izin</a>
+                        </div>
+                    </div>
+
+                    <div class="mt-3">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Alasan Perubahan Keterangan ({{ $tanggalFormatted }})</label>
+                        <textarea name="alasan_perubahan" id="editAbsenBkAlasan" class="form-control form-control-sm" rows="2" maxlength="1000" placeholder="Contoh: Siswa menyerahkan surat izin orang tua / surat keterangan dokter"></textarea>
+                    </div>
+
+                    <div class="mt-3">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Bukti Alasan Perubahan (Opsional)</label>
+                        <input type="file" name="bukti_perubahan" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.webp,.pdf">
+                        <div class="d-flex justify-content-between align-items-center mt-1">
+                            <small class="text-muted">Format JPG, PNG, WEBP, atau PDF (maks. 2MB).</small>
+                            <a href="#" id="bkEditBuktiPerubahanLink" target="_blank" class="small text-primary d-none">Lihat bukti perubahan</a>
+                        </div>
+                    </div>
                 </div>
                 <div class="modal-footer border-0">
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
@@ -487,14 +558,49 @@
         // Edit modal population
         const editForm = document.getElementById('formEditAbsenBk');
         const editNama = document.getElementById('editAbsenBkNama');
+        const editAlasan = document.getElementById('editAbsenBkAlasan');
         const updateBaseUrl = "{{ url('updateAbsenBk') }}";
+        const bkAddBuktiGroup = document.getElementById('bkAddBuktiIzinGroup');
+        const bkEditBuktiGroup = document.getElementById('bkEditBuktiIzinGroup');
+        const bkEditBuktiIzinLink = document.getElementById('bkEditBuktiIzinLink');
+        const bkEditBuktiPerubahanLink = document.getElementById('bkEditBuktiPerubahanLink');
+
+        function toggleBkIzinGroup(selector, groupEl) {
+            if (!groupEl) return;
+            const checked = document.querySelector(selector + ':checked');
+            groupEl.classList.toggle('d-none', !checked || checked.value !== 'I');
+        }
+
+        document.querySelectorAll('#modalTambahAbsenBk input[name="ket"]').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                toggleBkIzinGroup('#modalTambahAbsenBk input[name="ket"]', bkAddBuktiGroup);
+            });
+        });
+        document.querySelectorAll('#formEditAbsenBk input[name="ket"]').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                toggleBkIzinGroup('#formEditAbsenBk input[name="ket"]', bkEditBuktiGroup);
+            });
+        });
 
         document.querySelectorAll('.btn-edit-absen-bk').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 if (editForm) editForm.action = updateBaseUrl + '/' + encodeURIComponent(btn.dataset.id);
                 if (editNama) editNama.value = btn.dataset.nama || '';
+                if (editAlasan) editAlasan.value = btn.dataset.alasan || '';
                 const radio = document.querySelector('#formEditAbsenBk input[name="ket"][value="' + (btn.dataset.ket || 'A') + '"]');
                 if (radio) radio.checked = true;
+                toggleBkIzinGroup('#formEditAbsenBk input[name="ket"]', bkEditBuktiGroup);
+
+                if (bkEditBuktiIzinLink) {
+                    const urlIzin = btn.dataset.buktiIzin || '';
+                    bkEditBuktiIzinLink.href = urlIzin || '#';
+                    bkEditBuktiIzinLink.classList.toggle('d-none', !urlIzin);
+                }
+                if (bkEditBuktiPerubahanLink) {
+                    const urlUbah = btn.dataset.buktiPerubahan || '';
+                    bkEditBuktiPerubahanLink.href = urlUbah || '#';
+                    bkEditBuktiPerubahanLink.classList.toggle('d-none', !urlUbah);
+                }
             });
         });
 

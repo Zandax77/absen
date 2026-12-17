@@ -10,6 +10,8 @@ use App\Models\Wali;
 use App\Models\Bk;
 use App\Models\LaporanAbsen;
 use App\Services\AbsenceNotificationService;
+use App\Services\AbsenEvidenceService;
+use App\Services\WebPushService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -232,6 +234,8 @@ class Kendali extends Controller
             ['tgl' => $tgl, 'status' => 'nihil', 'opr' => $opr]
         );
 
+        app(WebPushService::class)->notifyClassNihil($kelas, $tgl);
+
         return redirect('absenKelas')->with('success', "Laporan kehadiran kelas {$kelas} (Nihil / Hadir Semua) hari ini berhasil dikirim.");
     }
 
@@ -250,8 +254,25 @@ class Kendali extends Controller
             return redirect('wali');
         }
         $kelas = $request->session()->get('kelas');
-        $request->validate(['ket' => 'required|in:A,I,S']);
-        Absen::where('id', $id)->where('kelas', $kelas)->update(['ket' => $request->ket]);
+        $request->validate([
+            'ket' => 'required|in:A,I,S',
+            'bukti_izin' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:2048',
+        ], [
+            'bukti_izin.mimes' => 'Bukti surat izin harus berupa JPG, PNG, WEBP, atau PDF.',
+            'bukti_izin.max' => 'Ukuran bukti surat izin maksimal 2MB.',
+        ]);
+
+        $absen = Absen::where('id', $id)->where('kelas', $kelas)->first();
+        if ($absen) {
+            $evidenceService = app(AbsenEvidenceService::class);
+            $updates = ['ket' => $request->ket];
+            if ($request->ket === 'I' && $request->hasFile('bukti_izin')) {
+                $evidenceService->deleteFile($absen->bukti_izin);
+                $updates['bukti_izin'] = $evidenceService->storeFile($request->file('bukti_izin'), 'izin');
+            }
+            $absen->update($updates);
+        }
+
         return redirect('infoWali')->with('success', 'Keterangan absensi siswa berhasil diubah.');
     }
 
@@ -295,16 +316,30 @@ class Kendali extends Controller
             return redirect($redirectPath)->with('error', $duplicateMessage);
         }
 
+        $buktiIzinPath = null;
+        if ($ket === 'I' && $request->hasFile('bukti_izin')) {
+            $request->validate([
+                'bukti_izin' => 'file|mimes:jpg,jpeg,png,webp,pdf|max:2048',
+            ], [
+                'bukti_izin.mimes' => 'Bukti surat izin harus berupa JPG, PNG, WEBP, atau PDF.',
+                'bukti_izin.max' => 'Ukuran bukti surat izin maksimal 2MB.',
+            ]);
+            $buktiIzinPath = app(AbsenEvidenceService::class)->storeFile($request->file('bukti_izin'), 'izin');
+        }
+
         Absen::create([
-            'tgl'   => $tgl,
-            'kelas' => $kelas,
-            'nis'   => $nis,
-            'ket'   => $ket,
-            'opr'   => $opr,
+            'tgl'        => $tgl,
+            'kelas'      => $kelas,
+            'nis'        => $nis,
+            'ket'        => $ket,
+            'opr'        => $opr,
+            'bukti_izin' => $buktiIzinPath,
         ]);
 
         // Jika sebelumnya dilaporkan nihil pada hari yang sama, hapus penanda nihil
         LaporanAbsen::where('kelas', $kelas)->where('tgl', $tgl)->delete();
+
+        app(WebPushService::class)->notifyClassAbsence($kelas, $nis, $ket, $tgl, $expectedRole);
 
         return redirect($redirectPath)->with('success', 'Ketidakhadiran siswa berhasil dicatat.');
     }
@@ -400,7 +435,7 @@ class Kendali extends Controller
         $tgl = date('d/m/Y');
         $data = Absen::where('absens.kelas',$kelas)->where('tgl',$tgl)
             ->join('siswas','siswas.nis','=','absens.nis')
-            ->select('absens.id','siswas.nama','absens.ket')
+            ->select('absens.id','siswas.nama','absens.ket','absens.bukti_izin','absens.alasan_perubahan','absens.bukti_perubahan')
             ->get();
 
         $siswa = Siswa::where('kelas',$kelas)->get();
@@ -475,7 +510,13 @@ class Kendali extends Controller
         }
         $kelas = $request->session()->get('kelas');
 
-        Absen::where('id',$id)->where('kelas',$kelas)->delete();
+        $absen = Absen::where('id',$id)->where('kelas',$kelas)->first();
+        if ($absen) {
+            $evidenceService = app(AbsenEvidenceService::class);
+            $evidenceService->deleteFile($absen->bukti_izin);
+            $evidenceService->deleteFile($absen->bukti_perubahan);
+            $absen->delete();
+        }
         return redirect('infoWali')->with('success', 'Data ketidakhadiran siswa berhasil dihapus.');
     }
 

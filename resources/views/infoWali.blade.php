@@ -90,6 +90,8 @@
         </div>
     @endif
 
+    @include('partials.webpush-optin')
+
     @include('partials.absence-notifications', [
         'notifications' => $notifications,
         'awal' => $awal,
@@ -125,7 +127,26 @@
                         @forelse ($absen as $hasil)
                         <tr>
                             <td>{{$no++}}</td>
-                            <td class="fw-bold">{{$hasil['nama']}}</td>
+                            <td>
+                                <div class="fw-bold">{{$hasil['nama']}}</div>
+                                @if(!empty($hasil['bukti_izin']))
+                                    <a href="{{ asset($hasil['bukti_izin']) }}" target="_blank" class="badge bg-info-subtle text-info-emphasis border border-info-subtle text-decoration-none mt-1">
+                                        <i class="bi bi-paperclip"></i> Bukti Surat Izin
+                                    </a>
+                                @endif
+                                @if(!empty($hasil['alasan_perubahan']) || !empty($hasil['bukti_perubahan']))
+                                    <div class="small text-muted mt-1">
+                                        @if(!empty($hasil['alasan_perubahan']))
+                                            <span><i class="bi bi-chat-left-text"></i> Perubahan BK: {{ $hasil['alasan_perubahan'] }}</span>
+                                        @endif
+                                        @if(!empty($hasil['bukti_perubahan']))
+                                            <a href="{{ asset($hasil['bukti_perubahan']) }}" target="_blank" class="ms-1 text-primary text-decoration-none">
+                                                <i class="bi bi-file-earmark-check"></i> Lihat Bukti Perubahan
+                                            </a>
+                                        @endif
+                                    </div>
+                                @endif
+                            </td>
                             <td class="text-center">
                                 @if($hasil['ket'] == 'A')
                                     <span class="badge bg-danger badge-status"><i class="bi bi-x-circle-fill"></i> Alpha</span>
@@ -142,6 +163,7 @@
                                             data-id="{{ $hasil['id'] }}"
                                             data-nama="{{ $hasil['nama'] }}"
                                             data-ket="{{ $hasil['ket'] }}"
+                                            data-bukti-izin="{{ !empty($hasil['bukti_izin']) ? asset($hasil['bukti_izin']) : '' }}"
                                             data-bs-toggle="modal"
                                             data-bs-target="#modalEditAbsen"
                                             title="Ubah Keterangan">
@@ -351,7 +373,7 @@
                 <h5 class="modal-title fw-bold" id="absenLabel">Tambah Siswa Tidak Hadir</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form action="simpanAbsenKelasWali" method="POST" novalidate>
+            <form action="simpanAbsenKelasWali" method="POST" enctype="multipart/form-data" novalidate>
                 @csrf
                 <div class="modal-body p-4">
                     @include('partials.student-search', [
@@ -377,6 +399,12 @@
                             <label class="btn btn-outline-warning flex-fill" for="ket_s">Sakit</label>
                         </div>
                     </div>
+
+                    <div class="mb-2 d-none" id="waliAddBuktiIzinGroup">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Bukti Surat Izin (Opsional)</label>
+                        <input type="file" name="bukti_izin" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.webp,.pdf">
+                        <small class="text-muted">Format JPG, PNG, WEBP, atau PDF (maks. 2MB).</small>
+                    </div>
                 </div>
                 <div class="modal-footer border-0">
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
@@ -395,7 +423,7 @@
                 <h5 class="modal-title fw-bold" id="modalEditAbsenLabel">Ubah Keterangan Absensi</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="formEditAbsen" method="POST">
+            <form id="formEditAbsen" method="POST" enctype="multipart/form-data">
                 @csrf
                 <div class="modal-body p-4">
                     <div class="mb-3">
@@ -416,6 +444,15 @@
                             <label class="btn btn-outline-warning flex-fill" for="edit_ket_s">Sakit</label>
                         </div>
                     </div>
+
+                    <div class="mt-3 d-none" id="waliEditBuktiIzinGroup">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Bukti Surat Izin (Opsional)</label>
+                        <input type="file" name="bukti_izin" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.webp,.pdf">
+                        <div class="d-flex justify-content-between align-items-center mt-1">
+                            <small class="text-muted">Format JPG, PNG, WEBP, atau PDF (maks. 2MB).</small>
+                            <a href="#" id="waliEditBuktiIzinLink" target="_blank" class="small text-primary d-none">Lihat bukti saat ini</a>
+                        </div>
+                    </div>
                 </div>
                 <div class="modal-footer border-0">
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
@@ -432,18 +469,48 @@
         const editForm = document.getElementById('formEditAbsen');
         const editNama = document.getElementById('editAbsenNama');
         const updateBaseUrl = "{{ url('updateAbsen') }}";
+        const waliAddBuktiGroup = document.getElementById('waliAddBuktiIzinGroup');
+        const waliEditBuktiGroup = document.getElementById('waliEditBuktiIzinGroup');
+        const waliEditBuktiLink = document.getElementById('waliEditBuktiIzinLink');
+
+        function toggleBuktiGroup(selector, groupEl) {
+            if (!groupEl) return;
+            const checked = document.querySelector(selector + ':checked');
+            groupEl.classList.toggle('d-none', !checked || checked.value !== 'I');
+        }
+
+        document.querySelectorAll('#absen input[name="ket"]').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                toggleBuktiGroup('#absen input[name="ket"]', waliAddBuktiGroup);
+            });
+        });
+        document.querySelectorAll('#formEditAbsen input[name="ket"]').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                toggleBuktiGroup('#formEditAbsen input[name="ket"]', waliEditBuktiGroup);
+            });
+        });
 
         document.querySelectorAll('.btn-edit-absen').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 const id = btn.dataset.id;
                 const nama = btn.dataset.nama || '';
                 const ket = btn.dataset.ket || 'A';
+                const buktiIzin = btn.dataset.buktiIzin || '';
 
                 if (editForm) editForm.action = updateBaseUrl + '/' + encodeURIComponent(id);
                 if (editNama) editNama.value = nama;
 
                 const radio = document.querySelector('#formEditAbsen input[name="ket"][value="' + ket + '"]');
                 if (radio) radio.checked = true;
+                toggleBuktiGroup('#formEditAbsen input[name="ket"]', waliEditBuktiGroup);
+                if (waliEditBuktiLink) {
+                    if (buktiIzin) {
+                        waliEditBuktiLink.href = buktiIzin;
+                        waliEditBuktiLink.classList.remove('d-none');
+                    } else {
+                        waliEditBuktiLink.classList.add('d-none');
+                    }
+                }
             });
         });
         const proporsiEl = document.getElementById('chartProporsiKelas');

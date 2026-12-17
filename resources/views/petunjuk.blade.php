@@ -35,9 +35,14 @@
                 <small class="text-muted" style="font-size: 0.72rem;">{{ $school_name ?? 'SMKN 6 JEMBER' }}</small>
             </div>
         </div>
-        <a href="{{ url('/') }}" class="btn btn-light btn-sm">
-            <i class="bi bi-arrow-left"></i> <span>Beranda</span>
-        </a>
+        <div class="d-flex align-items-center gap-2">
+            <a href="{{ asset('docs/Petunjuk_Penggunaan_Aplikasi_Absensi.pdf') }}" download="Petunjuk_Penggunaan_Aplikasi_Absensi.pdf" class="btn btn-primary btn-sm shadow-sm">
+                <i class="bi bi-file-earmark-pdf-fill"></i> <span class="d-none d-sm-inline">Unduh</span> PDF
+            </a>
+            <a href="{{ url('/') }}" class="btn btn-light btn-sm">
+                <i class="bi bi-arrow-left"></i> <span>Beranda</span>
+            </a>
+        </div>
     </div>
 </nav>
 
@@ -92,7 +97,7 @@
                     </div>
                     <div class="d-flex gap-3 align-items-start">
                         <span class="step-badge bg-primary-subtle">3</span>
-                        <div><strong>Catat Ketidakhadiran:</strong> Klik tombol <i class="bi bi-person-plus-fill text-primary"></i> <strong>Tambah</strong>, ketik nama atau NIS siswa di kolom pencarian, pilih <strong>Alpha / Izin / Sakit</strong>, lalu <strong>Simpan</strong>.</div>
+                        <div><strong>Catat Ketidakhadiran atau Lapor Nihil:</strong> Klik tombol <i class="bi bi-person-plus-fill text-primary"></i> <strong>Tambah</strong> untuk mencatat siswa <strong>Alpha / Izin / Sakit</strong>. Jika seluruh siswa hadir, klik tombol <strong>Lapor Hadir Semua (Nihil)</strong> agar status kelas tercatat sudah melapor.</div>
                     </div>
                 </div>
             </div>
@@ -116,7 +121,11 @@
                     </div>
                     <div class="d-flex gap-3 align-items-start">
                         <span class="step-badge bg-info-subtle">3</span>
-                        <div><strong>Rekap &amp; Infografis Kelas:</strong> Pantau grafik proporsi &amp; tren harian khusus kelas binaan, filter tanggal, lalu klik <i class="bi bi-printer-fill"></i> <strong>Cetak</strong> atau <i class="bi bi-clock-history"></i> <strong>Histori</strong>.</div>
+                        <div><strong>Monitoring Kelas Belum Lapor &amp; Peringatan:</strong> Sistem menampilkan peringatan jika petugas kelas belum melapor hari ini (belum ada absen maupun laporan nihil), serta menyorot siswa dengan Alpha &ge; 3 hari berturut-turut atau Izin/Sakit &gt; 3 kali.</div>
+                    </div>
+                    <div class="d-flex gap-3 align-items-start">
+                        <span class="step-badge bg-info-subtle">4</span>
+                        <div><strong>Rekap, Infografis &amp; Notifikasi Web Push:</strong> Pantau grafik proporsi &amp; tren harian, klik <i class="bi bi-printer-fill"></i> <strong>Cetak</strong> atau <i class="bi bi-clock-history"></i> <strong>Histori</strong>, dan klik <strong>Aktifkan Notifikasi</strong> agar pemberitahuan langsung masuk ke perangkat Anda.</div>
                     </div>
                 </div>
             </div>
@@ -140,7 +149,11 @@
                     </div>
                     <div class="d-flex gap-3 align-items-start">
                         <span class="step-badge bg-danger-subtle">3</span>
-                        <div><strong>Monitoring Siswa:</strong> Filter berdasarkan kelas binaan &amp; periode tanggal untuk melihat grafik perbandingan kelas, tren harian, dan daftar siswa dengan ketidakhadiran terbanyak.</div>
+                        <div><strong>Monitoring Kelas Belum Lapor:</strong> Kartu <em>Status Pelaporan Absensi Kelas</em> menampilkan rekap status setiap kelas binaan pada tanggal terpilih: <strong>Sudah Lapor</strong> (ada ketidakhadiran / <strong>Nihil</strong>) atau <strong>Belum Lapor</strong> (ditandai badge merah agar mudah ditindaklanjuti).</div>
+                    </div>
+                    <div class="d-flex gap-3 align-items-start">
+                        <span class="step-badge bg-danger-subtle">4</span>
+                        <div><strong>Monitoring Siswa &amp; Notifikasi Web Push:</strong> Filter berdasarkan kelas binaan &amp; periode tanggal untuk melihat grafik perbandingan kelas, peringatan dini siswa, serta aktifkan <strong>Notifikasi Perangkat (Web Push)</strong> untuk menerima pemberitahuan otomatis.</div>
                     </div>
                 </div>
             </div>

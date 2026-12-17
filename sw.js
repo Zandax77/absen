@@ -1,4 +1,4 @@
-const CACHE_NAME = 'absensi-pwa-v1';
+const CACHE_NAME = 'absensi-pwa-v2';
 const OFFLINE_URL = './offline.html';
 const PRECACHE_ASSETS = [
   OFFLINE_URL,
@@ -57,4 +57,52 @@ self.addEventListener('fetch', (event) => {
       })
     );
   }
+});
+
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'Notifikasi Absensi',
+    body: 'Ada pembaruan data kehadiran siswa.',
+    icon: './images/logo_smk6.png',
+    url: './',
+    tag: 'absensi-notif'
+  };
+
+  if (event.data) {
+    try {
+      const data = event.data.json();
+      payload = Object.assign(payload, data);
+    } catch (e) {
+      payload.body = event.data.text() || payload.body;
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: payload.icon,
+      badge: payload.icon,
+      tag: payload.tag,
+      data: { url: payload.url }
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || './';
+
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+          client.navigate(targetUrl);
+          return client.focus();
+        }
+      }
+      if (clients.openWindow) {
+        return clients.openWindow(targetUrl);
+      }
+    })
+  );
 });

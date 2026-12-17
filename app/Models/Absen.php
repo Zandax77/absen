@@ -9,5 +9,14 @@ class Absen extends Model
 {
     use HasFactory;
     protected $table = 'absens';
-    protected $fillable = ['tgl','kelas','nis','ket','opr'];
+    protected $fillable = [
+        'tgl',
+        'kelas',
+        'nis',
+        'ket',
+        'opr',
+        'bukti_izin',
+        'alasan_perubahan',
+        'bukti_perubahan',
+    ];
 }

@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\BkController;
 use App\Http\Controllers\Kendali;
+use App\Http\Controllers\PushSubscriptionController;
 
 // Home & Umum
 Route::get('', [Kendali::class, 'index']);
@@ -45,6 +46,11 @@ Route::post('simpanAbsenBk', [BkController::class, 'simpanAbsen']);
 Route::post('updateAbsenBk/{id}', [BkController::class, 'updateAbsen']);
 Route::get('hapusAbsenBk/{id}', [BkController::class, 'hapusAbsen']);
 Route::post('bk/password', [BkController::class, 'updatePassword'])->name('bk.password.update');
+
+// Web Push Notification (Wali Kelas & Guru BK)
+Route::post('push/subscribe', [PushSubscriptionController::class, 'store'])->name('push.subscribe');
+Route::post('push/unsubscribe', [PushSubscriptionController::class, 'destroy'])->name('push.unsubscribe');
+Route::post('push/test', [PushSubscriptionController::class, 'test'])->name('push.test');
 
 // Rekap Harian
 Route::post('rekapHarian', [Kendali::class, 'rekapHarian']);

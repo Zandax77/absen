@@ -7,6 +7,8 @@ use App\Models\Bk;
 use App\Models\LaporanAbsen;
 use App\Models\Siswa;
 use App\Services\AbsenceNotificationService;
+use App\Services\AbsenEvidenceService;
+use App\Services\WebPushService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -117,7 +119,17 @@ class BkController extends Controller
             : Absen::whereIn('absens.kelas', $filterClasses)
                 ->where('absens.tgl', $tanggalFormatted)
                 ->join('siswas', 'siswas.nis', '=', 'absens.nis')
-                ->select('absens.id', 'siswas.nama', 'siswas.nis', 'absens.kelas', 'absens.ket', 'absens.opr')
+                ->select(
+                    'absens.id',
+                    'siswas.nama',
+                    'siswas.nis',
+                    'absens.kelas',
+                    'absens.ket',
+                    'absens.opr',
+                    'absens.bukti_izin',
+                    'absens.alasan_perubahan',
+                    'absens.bukti_perubahan'
+                )
                 ->orderBy('absens.kelas', 'asc')
                 ->orderBy('siswas.nama', 'asc')
                 ->get();
@@ -218,9 +230,13 @@ class BkController extends Controller
         }
 
         $request->validate([
-            'nis' => 'required|string',
-            'ket' => 'required|in:A,I,S',
-            'tgl' => 'nullable|date_format:Y-m-d',
+            'nis'        => 'required|string',
+            'ket'        => 'required|in:A,I,S',
+            'tgl'        => 'nullable|date_format:Y-m-d',
+            'bukti_izin' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:2048',
+        ], [
+            'bukti_izin.mimes' => 'Bukti surat izin harus berupa JPG, PNG, WEBP, atau PDF.',
+            'bukti_izin.max'   => 'Ukuran bukti surat izin maksimal 2MB.',
         ]);
 
         $tglYmd = $request->input('tgl') ?: date('Y-m-d');
@@ -237,18 +253,26 @@ class BkController extends Controller
             return redirect('infoBk?tgl=' . urlencode($tglYmd))->with('error', "Siswa \"{$siswa->nama}\" sudah tercatat tidak hadir pada tanggal {$tglFormatted}.");
         }
 
+        $buktiIzinPath = null;
+        if ($request->ket === 'I' && $request->hasFile('bukti_izin')) {
+            $buktiIzinPath = app(AbsenEvidenceService::class)->storeFile($request->file('bukti_izin'), 'izin');
+        }
+
         $absen = new Absen([
-            'tgl'   => $tglFormatted,
-            'kelas' => $siswa->kelas,
-            'nis'   => $siswa->nis,
-            'ket'   => $request->ket,
-            'opr'   => $bk->nama . ' (BK)',
+            'tgl'        => $tglFormatted,
+            'kelas'      => $siswa->kelas,
+            'nis'        => $siswa->nis,
+            'ket'        => $request->ket,
+            'opr'        => $bk->nama . ' (BK)',
+            'bukti_izin' => $buktiIzinPath,
         ]);
         $absen->created_at = $tglYmd . ' ' . date('H:i:s');
         $absen->updated_at = now();
         $absen->save();
 
         LaporanAbsen::where('kelas', $siswa->kelas)->where('tanggal', $tglYmd)->delete();
+
+        app(WebPushService::class)->notifyClassAbsence($siswa->kelas, $siswa->nis, $request->ket, $tglFormatted, 'bk');
 
         return redirect('infoBk?tgl=' . urlencode($tglYmd))->with('success', "Ketidakhadiran \"{$siswa->nama}\" ({$tglFormatted}) berhasil dicatat.");
     }
@@ -262,14 +286,43 @@ class BkController extends Controller
         }
 
         $request->validate([
-            'ket' => 'required|in:A,I,S',
-            'tgl' => 'nullable|date_format:Y-m-d',
+            'ket'              => 'required|in:A,I,S',
+            'tgl'              => 'nullable|date_format:Y-m-d',
+            'alasan_perubahan' => 'nullable|string|max:1000',
+            'bukti_izin'       => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:2048',
+            'bukti_perubahan'  => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:2048',
+        ], [
+            'bukti_izin.mimes'      => 'Bukti surat izin harus berupa JPG, PNG, WEBP, atau PDF.',
+            'bukti_izin.max'        => 'Ukuran bukti surat izin maksimal 2MB.',
+            'bukti_perubahan.mimes' => 'Bukti alasan perubahan harus berupa JPG, PNG, WEBP, atau PDF.',
+            'bukti_perubahan.max'   => 'Ukuran bukti alasan perubahan maksimal 2MB.',
         ]);
 
         $allowedClasses = $this->getAllowedClasses($bk);
-        Absen::where('id', $id)
+        $absen = Absen::where('id', $id)
             ->whereIn('kelas', $allowedClasses)
-            ->update(['ket' => $request->ket]);
+            ->first();
+
+        if ($absen) {
+            $evidenceService = app(AbsenEvidenceService::class);
+            $updates = ['ket' => $request->ket];
+
+            if ($request->filled('alasan_perubahan')) {
+                $updates['alasan_perubahan'] = trim((string) $request->alasan_perubahan);
+            }
+
+            if ($request->ket === 'I' && $request->hasFile('bukti_izin')) {
+                $evidenceService->deleteFile($absen->bukti_izin);
+                $updates['bukti_izin'] = $evidenceService->storeFile($request->file('bukti_izin'), 'izin');
+            }
+
+            if ($request->hasFile('bukti_perubahan')) {
+                $evidenceService->deleteFile($absen->bukti_perubahan);
+                $updates['bukti_perubahan'] = $evidenceService->storeFile($request->file('bukti_perubahan'), 'ubah');
+            }
+
+            $absen->update($updates);
+        }
 
         $redirectUrl = $request->filled('tgl') ? 'infoBk?tgl=' . urlencode($request->tgl) : 'infoBk';
         return redirect($redirectUrl)->with('success', 'Keterangan absensi siswa berhasil diperbarui.');
@@ -284,9 +337,16 @@ class BkController extends Controller
         }
 
         $allowedClasses = $this->getAllowedClasses($bk);
-        Absen::where('id', $id)
+        $absen = Absen::where('id', $id)
             ->whereIn('kelas', $allowedClasses)
-            ->delete();
+            ->first();
+
+        if ($absen) {
+            $evidenceService = app(AbsenEvidenceService::class);
+            $evidenceService->deleteFile($absen->bukti_izin);
+            $evidenceService->deleteFile($absen->bukti_perubahan);
+            $absen->delete();
+        }
 
         $tgl = $request->query('tgl');
         $redirectUrl = $tgl ? 'infoBk?tgl=' . urlencode($tgl) : 'infoBk';
