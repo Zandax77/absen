@@ -117,7 +117,7 @@
                     </div>
                     <div class="d-flex gap-3 align-items-start">
                         <span class="step-badge bg-info-subtle">2</span>
-                        <div><strong>Kelola Absensi Hari Ini:</strong> Gunakan tombol <i class="bi bi-person-plus-fill text-warning"></i> <strong>Tambah</strong>, <i class="bi bi-pencil-square text-primary"></i> <strong>Ubah</strong> untuk mengganti keterangan (Alpha/Izin/Sakit), atau <i class="bi bi-trash text-danger"></i> <strong>Hapus</strong>.</div>
+                        <div><strong>Kelola Absensi &amp; Bukti Surat Izin:</strong> Gunakan tombol <i class="bi bi-person-plus-fill text-warning"></i> <strong>Tambah</strong>, <i class="bi bi-pencil-square text-primary"></i> <strong>Ubah</strong> untuk mengganti keterangan (Alpha/Izin/Sakit), atau <i class="bi bi-trash text-danger"></i> <strong>Hapus</strong>. Saat memilih <strong>Izin</strong>, tersedia kolom untuk mengunggah <strong>Bukti Surat Izin</strong> (JPG/PNG/WEBP/PDF maks. 2MB).</div>
                     </div>
                     <div class="d-flex gap-3 align-items-start">
                         <span class="step-badge bg-info-subtle">3</span>
@@ -145,7 +145,7 @@
                     </div>
                     <div class="d-flex gap-3 align-items-start">
                         <span class="step-badge bg-danger-subtle">2</span>
-                        <div><strong>Catat &amp; Ubah di Tanggal Tertentu:</strong> Pilih tanggal pada pemilih tanggal di kartu <em>Daftar Siswa Tidak Hadir</em>, lalu catat atau ubah keterangan siswa dari seluruh kelas binaan.</div>
+                        <div><strong>Catat, Ubah &amp; Unggah Bukti di Tanggal Tertentu:</strong> Pilih tanggal pada pemilih tanggal di kartu <em>Daftar Siswa Tidak Hadir</em>, lalu catat siswa tidak hadir (dapat melampirkan <strong>Bukti Surat Izin</strong> saat memilih <strong>Izin</strong>) atau klik <strong>Ubah</strong> untuk mengganti keterangan disertai <strong>Alasan Perubahan</strong> dan <strong>Bukti Alasan Perubahan</strong> (JPG/PNG/WEBP/PDF maks. 2MB).</div>
                     </div>
                     <div class="d-flex gap-3 align-items-start">
                         <span class="step-badge bg-danger-subtle">3</span>

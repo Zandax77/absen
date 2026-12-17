@@ -125,22 +125,26 @@
                     <tbody>
                         <?php $no=1; ?>
                         @forelse ($absen as $hasil)
+                        @php
+                            $buktiIzin = $hasil['bukti_izin'] ?? null;
+                            $buktiPerubahan = $hasil['bukti_perubahan'] ?? null;
+                        @endphp
                         <tr>
                             <td>{{$no++}}</td>
                             <td>
                                 <div class="fw-bold">{{$hasil['nama']}}</div>
-                                @if(!empty($hasil['bukti_izin']))
-                                    <a href="{{ asset($hasil['bukti_izin']) }}" target="_blank" class="badge bg-info-subtle text-info-emphasis border border-info-subtle text-decoration-none mt-1">
+                                @if(!empty($buktiIzin))
+                                    <a href="{{ asset($buktiIzin) }}" target="_blank" class="badge bg-info-subtle text-info-emphasis border border-info-subtle text-decoration-none mt-1">
                                         <i class="bi bi-paperclip"></i> Bukti Surat Izin
                                     </a>
                                 @endif
-                                @if(!empty($hasil['alasan_perubahan']) || !empty($hasil['bukti_perubahan']))
+                                @if(!empty($hasil['alasan_perubahan']) || !empty($buktiPerubahan))
                                     <div class="small text-muted mt-1">
                                         @if(!empty($hasil['alasan_perubahan']))
                                             <span><i class="bi bi-chat-left-text"></i> Perubahan BK: {{ $hasil['alasan_perubahan'] }}</span>
                                         @endif
-                                        @if(!empty($hasil['bukti_perubahan']))
-                                            <a href="{{ asset($hasil['bukti_perubahan']) }}" target="_blank" class="ms-1 text-primary text-decoration-none">
+                                        @if(!empty($buktiPerubahan))
+                                            <a href="{{ asset($buktiPerubahan) }}" target="_blank" class="ms-1 text-primary text-decoration-none">
                                                 <i class="bi bi-file-earmark-check"></i> Lihat Bukti Perubahan
                                             </a>
                                         @endif
@@ -163,7 +167,7 @@
                                             data-id="{{ $hasil['id'] }}"
                                             data-nama="{{ $hasil['nama'] }}"
                                             data-ket="{{ $hasil['ket'] }}"
-                                            data-bukti-izin="{{ !empty($hasil['bukti_izin']) ? asset($hasil['bukti_izin']) : '' }}"
+                                            data-bukti-izin="{{ !empty($buktiIzin) ? asset($buktiIzin) : '' }}"
                                             data-bs-toggle="modal"
                                             data-bs-target="#modalEditAbsen"
                                             title="Ubah Keterangan">
